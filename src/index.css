@@ -5,6 +5,9 @@
   --surface: #fbfaf7;
   --workspace: #e7e4de;
   --border: #d8d4cc;
+  --accent: #2f7de1;
+  --accent-soft: #e2ecfa;
+  --danger: #c23b22;
 
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);

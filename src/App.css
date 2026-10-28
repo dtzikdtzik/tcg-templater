@@ -1,19 +1,22 @@
 /* CSS grid splits the page into named areas: a top bar over three columns. */
 .app {
   display: grid;
-  grid-template-columns: 240px 1fr 260px;
-  grid-template-rows: 48px 1fr;
+  grid-template-columns: 240px 1fr 280px;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     'topbar topbar topbar'
     'left   work   right';
   height: 100vh;
 }
 
+/* ----- Top bar and toolbar ----- */
+
 .topbar {
   grid-area: topbar;
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  gap: 16px;
+  padding: 6px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -21,7 +24,77 @@
 .topbar h1 {
   font-size: 16px;
   margin: 0;
+  white-space: nowrap;
 }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  flex: 1;
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Pushes the file buttons to the right-hand end. */
+.tool-group-end {
+  margin-left: auto;
+}
+
+.zoom-label {
+  min-width: 44px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  margin-right: 4px;
+}
+
+/* ----- Buttons and form controls ----- */
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+}
+
+button,
+select {
+  padding: 4px 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+/* ----- Side panels ----- */
 
 .panel {
   background: var(--surface);
@@ -29,12 +102,17 @@
   overflow-y: auto;
 }
 
-.panel h2 {
-  font-size: 13px;
+.panel h2,
+.panel h3 {
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
   margin: 0 0 8px;
+}
+
+.panel h3 {
+  margin-top: 16px;
 }
 
 .panel-left {
@@ -47,17 +125,171 @@
   border-left: 1px solid var(--border);
 }
 
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
 .hint {
   font-size: 13px;
   color: var(--muted);
 }
 
-/* The grey area the card sits on, centred. */
-.workspace {
-  grid-area: work;
+/* ----- Properties fields ----- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field input[type='text'],
+.field input[type='number'],
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 4px 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field-input {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+}
+
+.field-input code {
+  font-size: 12px;
+  color: var(--text);
+}
+
+.field input[type='color'] {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+}
+
+/* Two columns of small fields, like X/Y and Width/Height. */
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+}
+
+.field-row {
+  display: flex;
+  gap: 16px;
+}
+
+.field-check {
+  flex-direction: row;
+  align-items: center;
+  color: var(--text);
+}
+
+/* ----- Layers list ----- */
+
+.layers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.layers li {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.layers li.selected {
+  background: var(--accent-soft);
+}
+
+.layers button {
+  border: none;
+  background: none;
+  padding: 4px;
+}
+
+.layer-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.layer-name span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layer-icon {
+  width: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* The small layer buttons only show on hover or for the selected layer. */
+.layer-actions {
+  display: flex;
+  opacity: 0;
+}
+
+.layers li:hover .layer-actions,
+.layers li.selected .layer-actions {
+  opacity: 1;
+}
+
+.layer-actions button {
+  font-size: 12px;
+  width: 22px;
+}
+
+.muted {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* ----- Workspace ----- */
+
+/* The grey area the card sits on. "safe center" keeps the card centred, but
+   lets you scroll to every edge when it's zoomed in larger than the screen. */
+.workspace {
+  grid-area: work;
+  position: relative;
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
   overflow: auto;
   background: var(--workspace);
+}
+
+.warning {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  background: #fff3e0;
+  border: 1px solid #f0b46a;
+  border-radius: 6px;
+  font-size: 13px;
 }
