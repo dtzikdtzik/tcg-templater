@@ -14,9 +14,6 @@ type Props = {
   onSnap: (v: boolean) => void
   gridStep: number
   onGridStep: (v: number) => void
-  onNew: () => void
-  onImport: () => void
-  onExport: () => void
 }
 
 const GRID_STEPS = [0.5, 1, 2, 5]
@@ -57,11 +54,6 @@ export function Toolbar(p: Props) {
         </select>
       </div>
 
-      <div className="tool-group tool-group-end">
-        <button type="button" onClick={p.onNew}>New</button>
-        <button type="button" onClick={p.onImport}>Open…</button>
-        <button type="button" onClick={p.onExport}>Save as file</button>
-      </div>
     </div>
   )
 }

@@ -128,3 +128,51 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 2. In `src/panels/AssetsPanel.tsx`, swap the order of the `SECTIONS` so Icons come first.
 3. In `App.tsx`, `addAssetToCard` places new icons at 20 mm. Make it 12 mm.
 4. Harder: in `FieldsPanel.tsx`, show a count at the top, like “7 fields”.
+
+## Step 4: Cards and exports
+
+### What you can do now
+
+- Switch between **Design** and **Cards** at the top. Cards shows a table with one row per card and one column per field, and a live preview of the selected card.
+- **+ New card** starts from the template's sample values. **Duplicate** and **Delete** work on the selected row. Undo works here too.
+- **Change the template, and every card follows.** Recolour the name bar, move the cost, swap the frame: all cards update, because cards only store their field values.
+- **Bulk editing with a spreadsheet:** *Export CSV*, edit in Excel, Google Sheets or LibreOffice, then *Import CSV*. Rows with a known `card id` update that card, and rows without one become new cards. Pictures are written by their library name (e.g. `Droplet`).
+- **Export:** a single card or all cards as 300 dpi PNGs (all in one .zip), or **print sheets** as a PDF with 9 real-size cards per A4 or Letter page and crop marks for cutting.
+- **Save as file** now saves the whole project (template + cards + the uploaded pictures they use) as a `.tcg.json` file. Older template files still open.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/project/types.ts` | A `Card` (just field values) and a `Project` (template + cards). |
+| `src/project/cards.ts` | Creating cards, applying a card to the template, and CSV rows ⇄ cards. |
+| `src/project/csv.ts` | Reading and writing CSV text. |
+| `src/project/storage.ts` | Autosaving, opening and saving projects. |
+| `src/render/shapes.ts` | Describes how each element is drawn. Used by both the editor and the exports. |
+| `src/render/exportCards.ts` | Draws cards off-screen and builds the PNG, zip and PDF files. |
+| `src/cards/CardsView.tsx` | The Cards screen. |
+
+### Ideas worth knowing
+
+**Separate the layout from the data.** A card is only `{ id, values: { [fieldId]: "Ember Drake", … } }`. To draw one, `applyCard()` takes the template and swaps each field's sample value for the card's value. That's why template changes reach every card. It's the same idea as a mail merge, or as HTML (structure) and CSS (looks).
+
+**One source of truth for drawing.** In step 3, `ElementNode` decided how each shape looked. The exporter needs exactly the same pictures, but runs without React and off-screen. Rather than writing the drawing twice (and having the copies drift apart), `render/shapes.ts` now *describes* the shapes as plain data, and two small adapters turn those descriptions into react-konva components (editor) or Konva objects (export).
+
+**Resolution.** On screen, a millimetre is a few pixels. For print, it's 300 dots per inch, about 11.8 pixels per mm. Because everything is stored in mm, exporting at print quality is just drawing with a bigger scale.
+
+**Code splitting.** The PDF and zip libraries are big, and most visits never export. `CardsView` loads them with `import('../render/exportCards')` only when you first click an export button, so the app opens faster.
+
+**Undo across everything.** The undo history now holds the whole project. Small helpers in `App.tsx` (`change` for the template, `changeCards` for cards) update just their part, so both screens share one undo button.
+
+### Not in this step yet
+
+- Bleed (artwork extending past the cut line) for professional printers.
+- Tracking your cardbase across attributes (counts by type, cost curve, and so on). This is a natural next step now that cards are data.
+- More than one template per project, decks, and the "testing ground".
+
+### Try this yourself
+
+1. In `src/render/exportCards.ts`, change `PRINT_DPI` to 600 and export a PNG. Check the image size.
+2. In `CardsView.tsx`, show the count of cards next to the “+ New card” button instead of under the table.
+3. In `exportCards.ts`, the PDF uses 3 × 3 cards. On Letter landscape (279.4 × 215.9 mm) you could fit 4 × 2. Try adding a third paper option.
+4. Harder: export a CSV, add a column called `Rarity`, and import it. You'll get a warning. Then add a *Rarity* text field to the template in Design, and import again.

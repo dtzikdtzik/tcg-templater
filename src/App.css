@@ -495,3 +495,137 @@ button.danger {
 .picker + button {
   margin-bottom: 10px;
 }
+
+/* ----- Design / Cards switch ----- */
+
+.mode-tabs {
+  margin: 0;
+  min-width: 170px;
+}
+
+/* ----- Cards mode ----- */
+
+/* Cards mode swaps the three-column editor for a table and a preview. */
+.app.cards-mode {
+  grid-template-columns: 1fr 340px;
+  grid-template-areas:
+    'topbar topbar'
+    'table  preview';
+}
+
+.cards-table-area {
+  grid-area: table;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 16px;
+  overflow: hidden;
+}
+
+.cards-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* The table scrolls inside its own box, so the buttons stay in view. */
+.table-scroll {
+  flex: 1;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.cards-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 100%;
+}
+
+.cards-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cards-table th .badge {
+  margin-left: 4px;
+}
+
+.cards-table td {
+  padding: 2px;
+  border-bottom: 1px solid #efece6;
+  vertical-align: top;
+}
+
+.cards-table tr.selected td {
+  background: var(--accent-soft);
+}
+
+.cards-table td.row-number {
+  padding: 6px 8px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.cards-table input,
+.cards-table textarea,
+.cards-table select {
+  width: 100%;
+  min-width: 90px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  resize: vertical;
+}
+
+.cards-table textarea {
+  min-width: 160px;
+}
+
+.cards-table input:focus,
+.cards-table textarea:focus,
+.cards-table select:focus {
+  border-color: var(--accent);
+  background: #fff;
+  outline: none;
+}
+
+.cards-preview {
+  grid-area: preview;
+  border-left: 1px solid var(--border);
+}
+
+.export-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.export-row {
+  display: flex;
+  gap: 6px;
+}
+
+.export-row button {
+  flex: 1;
+}
+
+.cards-empty {
+  grid-column: 1 / -1;
+  max-width: 480px;
+  margin: 60px auto;
+  text-align: center;
+}
