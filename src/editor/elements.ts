@@ -1,5 +1,6 @@
 import { CARD_HEIGHT_MM, CARD_WIDTH_MM } from './card'
-import type { CardElement, ElementType, Template } from './types'
+import { TEMPLATE_VERSION } from './storage'
+import type { CardElement, ElementType, ImageElement, Template } from './types'
 
 // A short random id, unique enough for elements within one template.
 export function newId(): string {
@@ -48,8 +49,38 @@ export function createElement(type: ElementType, existing: CardElement[]): CardE
         fill: '#1f1d1a',
       }
     case 'image':
-      return { ...base, type, src: '' }
+      return { ...base, type, assetId: '', fit: 'contain' }
   }
+}
+
+// A new image element showing a library asset. `size` is the picture's size in
+// pixels; we keep its shape and fit it inside `maxMm`. Pass `at` to centre it
+// on a point (in card mm), e.g. where something was dropped.
+export function createImageElement(
+  existing: CardElement[],
+  asset: { id: string; name: string },
+  size: { width: number; height: number },
+  maxMm: { width: number; height: number },
+  at?: { x: number; y: number },
+): ImageElement {
+  const el = createElement('image', existing) as ImageElement
+  const scale = Math.min(maxMm.width / size.width, maxMm.height / size.height)
+  const width = round(size.width * scale)
+  const height = round(size.height * scale)
+  const centre = at ?? { x: CARD_WIDTH_MM / 2, y: CARD_HEIGHT_MM / 2 }
+  return {
+    ...el,
+    name: asset.name,
+    assetId: asset.id,
+    width,
+    height,
+    x: round(centre.x - width / 2),
+    y: round(centre.y - height / 2),
+  }
+}
+
+function round(value: number) {
+  return Number(value.toFixed(2))
 }
 
 export function duplicateElement(el: CardElement): CardElement {
@@ -57,14 +88,16 @@ export function duplicateElement(el: CardElement): CardElement {
 }
 
 export function blankTemplate(): Template {
-  return { name: 'Untitled template', background: '#ffffff', elements: [] }
+  return { version: TEMPLATE_VERSION, name: 'Untitled template', background: '#ffffff', elements: [] }
 }
 
-// A simple classic card layout, so a first-time visitor has something to play with.
+// A simple classic card layout, so a first-time visitor has something to play
+// with. The parts that change per card are marked as fields.
 export function starterTemplate(): Template {
   const base = { rotation: 0, hidden: false, locked: false }
   const text = { bold: false, italic: false, fontFamily: 'Georgia', fill: '#1f1d1a' }
   return {
+    version: TEMPLATE_VERSION,
     name: 'Starter frame',
     background: '#3d3a35',
     elements: [
@@ -73,23 +106,30 @@ export function starterTemplate(): Template {
       { ...base, id: newId(), type: 'rect', name: 'Name bar', x: 5, y: 5, width: 53, height: 7,
         fill: '#fbf7ee', stroke: '#8a7a5c', strokeWidth: 0.3, cornerRadius: 1 },
       { ...base, ...text, id: newId(), type: 'text', name: 'Card name', x: 7, y: 6, width: 40, height: 5,
-        text: 'Card Name', fontSize: 9, bold: true, align: 'left' },
-      { ...base, id: newId(), type: 'ellipse', name: 'Cost circle', x: 50, y: 5.5, width: 6, height: 6,
-        fill: '#c9a54a', stroke: '#6b5520', strokeWidth: 0.3 },
-      { ...base, ...text, id: newId(), type: 'text', name: 'Cost', x: 50, y: 6.5, width: 6, height: 4,
-        text: '3', fontSize: 9, bold: true, align: 'center' },
+        text: 'Card Name', fontSize: 9, bold: true, align: 'left', field: { name: 'Name', kind: 'text' } },
+      { ...base, id: newId(), type: 'image', name: 'Cost badge', x: 50, y: 5, width: 7, height: 7,
+        assetId: 'builtin:icons/cost-badge', fit: 'contain' },
+      { ...base, ...text, id: newId(), type: 'text', name: 'Cost', x: 50, y: 6.5, width: 7, height: 4,
+        text: '3', fontSize: 9, bold: true, align: 'center', field: { name: 'Casting Cost', kind: 'number' } },
       { ...base, id: newId(), type: 'rect', name: 'Art box', x: 5, y: 14, width: 53, height: 38,
         fill: '#b7c4c9', stroke: '#8a7a5c', strokeWidth: 0.3, cornerRadius: 0 },
+      { ...base, id: newId(), type: 'image', name: 'Art', x: 5, y: 14, width: 53, height: 38,
+        assetId: '', fit: 'cover', field: { name: 'Art', kind: 'image' } },
       { ...base, id: newId(), type: 'rect', name: 'Type bar', x: 5, y: 54, width: 53, height: 6,
         fill: '#fbf7ee', stroke: '#8a7a5c', strokeWidth: 0.3, cornerRadius: 1 },
       { ...base, ...text, id: newId(), type: 'text', name: 'Type line', x: 7, y: 55, width: 49, height: 4,
-        text: 'Creature — Type', fontSize: 7, align: 'left' },
-      { ...base, ...text, id: newId(), type: 'text', name: 'Rules text', x: 7, y: 62, width: 49, height: 15,
-        text: 'Rules text goes here. When this enters play, draw a card.', fontSize: 7, align: 'left' },
-      { ...base, id: newId(), type: 'rect', name: 'Stats box', x: 46, y: 78, width: 12, height: 5,
-        fill: '#fbf7ee', stroke: '#8a7a5c', strokeWidth: 0.3, cornerRadius: 1 },
-      { ...base, ...text, id: newId(), type: 'text', name: 'Stats', x: 46, y: 78.8, width: 12, height: 4,
-        text: '2 / 2', fontSize: 8, bold: true, align: 'center' },
+        text: 'Creature — Type', fontSize: 7, align: 'left', field: { name: 'Type', kind: 'text' } },
+      { ...base, ...text, id: newId(), type: 'text', name: 'Rules text', x: 7, y: 62, width: 49, height: 14,
+        text: 'Rules text goes here. When this enters play, draw a card.', fontSize: 7, align: 'left',
+        field: { name: 'Rules', kind: 'text' } },
+      { ...base, id: newId(), type: 'image', name: 'Attack icon', x: 37, y: 78, width: 5, height: 5,
+        assetId: 'builtin:icons/sword', fit: 'contain' },
+      { ...base, ...text, id: newId(), type: 'text', name: 'Attack', x: 42, y: 78.8, width: 5, height: 4,
+        text: '2', fontSize: 9, bold: true, align: 'center', field: { name: 'Attack', kind: 'number' } },
+      { ...base, id: newId(), type: 'image', name: 'Defense icon', x: 48, y: 78, width: 5, height: 5,
+        assetId: 'builtin:icons/shield', fit: 'contain' },
+      { ...base, ...text, id: newId(), type: 'text', name: 'Defense', x: 53, y: 78.8, width: 5, height: 4,
+        text: '2', fontSize: 9, bold: true, align: 'center', field: { name: 'Defense', kind: 'number' } },
     ],
   }
 }

@@ -1,8 +1,9 @@
 import type Konva from 'konva'
 import { Ellipse, Group, Image, Rect, Text } from 'react-konva'
+import { useAsset } from '../library/AssetsContext'
 import { PT_TO_MM } from './card'
 import { snapTo } from './snap'
-import type { CardElement } from './types'
+import type { CardElement, ImageElement } from './types'
 import { useImage } from './useImage'
 
 type Props = {
@@ -120,15 +121,57 @@ function Shape({ element: el }: { element: CardElement }) {
         />
       )
     case 'image':
-      return <ImageShape src={el.src} width={el.width} height={el.height} />
+      return <ImageShape element={el} />
   }
 }
 
-function ImageShape({ src, width, height }: { src: string; width: number; height: number }) {
-  const image = useImage(src)
+function ImageShape({ element: el }: { element: ImageElement }) {
+  const asset = useAsset(el.assetId)
+  const image = useImage(asset?.src ?? '')
+  const { width, height } = el
   if (!image) {
-    // A placeholder box until an image is chosen (or while it loads).
-    return <Rect width={width} height={height} fill="#e4e0d8" stroke="#a39d92" strokeWidth={0.3} dash={[1, 1]} />
+    // A labelled placeholder box until a picture is chosen (or while it loads).
+    return (
+      <Group>
+        <Rect width={width} height={height} fill="rgba(228, 224, 216, 0.6)" stroke="#a39d92" strokeWidth={0.3}
+          dash={[1, 1]} />
+        <Text text={el.field?.name ?? el.name} width={width} height={height} align="center" verticalAlign="middle"
+          fontSize={2.5} fill="#6f6a62" />
+      </Group>
+    )
   }
+
+  // An invisible rectangle the size of the box, so the whole box can be
+  // clicked and resized even where the picture doesn't reach.
+  const hitBox = <Rect width={width} height={height} fill="rgba(0, 0, 0, 0)" />
+  const ratio = image.naturalWidth / image.naturalHeight
+
+  if ((el.fit ?? 'contain') === 'contain') {
+    // Shrink the picture until it fits, then centre it in the box.
+    const w = Math.min(width, height * ratio)
+    const h = w / ratio
+    return (
+      <Group>
+        {hitBox}
+        <Image image={image} x={(width - w) / 2} y={(height - h) / 2} width={w} height={h} />
+      </Group>
+    )
+  }
+
+  if (el.fit === 'cover') {
+    // Fill the whole box, cutting off ("cropping") what sticks out of the
+    // picture's middle. `crop` is measured in the picture's own pixels.
+    const boxRatio = width / height
+    const cropW = ratio > boxRatio ? image.naturalHeight * boxRatio : image.naturalWidth
+    const cropH = ratio > boxRatio ? image.naturalHeight : image.naturalWidth / boxRatio
+    const crop = {
+      x: (image.naturalWidth - cropW) / 2,
+      y: (image.naturalHeight - cropH) / 2,
+      width: cropW,
+      height: cropH,
+    }
+    return <Image image={image} crop={crop} width={width} height={height} />
+  }
+
   return <Image image={image} width={width} height={height} />
 }

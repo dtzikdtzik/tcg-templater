@@ -234,7 +234,7 @@ button.danger {
   text-align: left;
 }
 
-.layer-name span:last-child {
+.layer-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -292,4 +292,206 @@ button.danger {
   border: 1px solid #f0b46a;
   border-radius: 6px;
   font-size: 13px;
+}
+
+/* ----- Left panel tabs ----- */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin: -4px 0 12px;
+  padding: 2px;
+  background: var(--workspace);
+  border-radius: 8px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+
+.tabs button[aria-selected='true'] {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+}
+
+.badge {
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 8px;
+}
+
+.warning-text {
+  color: var(--danger);
+  margin-top: -6px;
+}
+
+/* ----- Asset library ----- */
+
+.assets {
+  min-height: 100%;
+  border-radius: 8px;
+}
+
+.assets.drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+
+.assets-header {
+  display: flex;
+  gap: 6px;
+}
+
+.assets-header input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.asset-grid li {
+  position: relative;
+}
+
+.asset-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 4px;
+  cursor: grab;
+}
+
+.asset-grid li.selected .asset-tile {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.asset-tile img {
+  width: 100%;
+  height: 44px;
+  object-fit: contain;
+}
+
+.asset-tile span {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Small rename/delete buttons, shown when hovering an uploaded tile. */
+.asset-actions {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+}
+
+.asset-actions button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-size: 10px;
+  line-height: 1;
+  border-radius: 50%;
+}
+
+.asset-grid li:hover .asset-actions {
+  opacity: 1;
+}
+
+/* The picture chooser in the Properties panel scrolls on its own. */
+.picker {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+/* ----- Fields list ----- */
+
+.fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fields li {
+  padding: 6px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+}
+
+.fields li.selected {
+  background: var(--accent-soft);
+}
+
+.field-name {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+.fields textarea,
+.fields input {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.field-image {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.field-image img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.picker + button {
+  margin-bottom: 10px;
 }

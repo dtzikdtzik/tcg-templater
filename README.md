@@ -2,7 +2,7 @@
 
 A browser app for designing trading-card-game card templates, cards, and decks.
 
-![The editor so far](docs/step-2.png)
+![The editor so far](docs/step-3.png)
 
 ## Run it on your computer
 

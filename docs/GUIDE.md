@@ -86,3 +86,45 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 2. In `src/panels/PropertiesPanel.tsx`, add a font to the `FONTS` list (try `'Palatino Linotype'` or `'Garamond'`).
 3. In `src/panels/Toolbar.tsx`, add `0.25` to `GRID_STEPS`.
 4. Harder: in `src/editor/CardCanvas.tsx`, `SAFE_MARGIN_MM` comes from `card.ts`. Add a second dashed line for a 5 mm "text-safe" margin.
+
+## Step 3: The asset library and fields
+
+### What you can do now
+
+- **Assets tab:** sample icons (cost badge, gem, sword, shield, heart, elements…) and frames/backgrounds. Click one to add it to the card, or drag it to a spot on the card. Frames and backgrounds fill the whole card.
+- **Upload** your own pictures (PNG, JPG, WebP, GIF, SVG) with the Upload button, by dropping files on the Assets tab, or by dropping them straight onto the card. Hover an upload to rename (✎) or delete (✕) it.
+- **Swap pictures:** select an image element and pick another picture in Properties. **Fit** decides what happens when the shapes differ: *contain* shows it all, *cover* fills the box and crops, *stretch* distorts.
+- **Fields:** select a text or image element and tick **Changes per card**. Give it a name (like “Casting Cost”) and, for text, a kind: *text* or *number*. Fields get a badge in Layers.
+- **Fields tab:** every field in one place, with its sample value. Typing there updates the card preview, which is a first taste of filling in a card in step 4.
+- The starter template's name, cost, art, type, rules, attack and defense are already set up as fields.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/library/types.ts` | What an asset is: an id, name, category and picture. |
+| `src/library/builtins.ts` | Finds the sample pictures in `src/library/samples/` automatically. |
+| `src/library/samples/` | The sample pictures themselves, as SVG files. Drop more in! |
+| `src/library/storage.ts` | Saves your uploads in IndexedDB, and reads image files. |
+| `src/library/AssetsContext.ts` | Shares the library with the canvas through React *context*. |
+| `src/panels/AssetsPanel.tsx`, `AssetGrid.tsx` | The Assets tab and its thumbnail grid. |
+| `src/panels/FieldsPanel.tsx` | The Fields tab. |
+
+### Ideas worth knowing
+
+**Point at things, don't copy them.** In step 2, an image element stored the whole picture inside itself. Now it only stores an `assetId`, like `"builtin:icons/sword"`, and the picture lives once in the library. Templates stay small, the same picture can be used many times, and later, cards can share artwork without copying it. This is called a *reference*, and it's one of the most common ideas in programming.
+
+**Upgrading old data.** Because the format changed, templates now carry a `version` number. `upgrade()` in `src/editor/storage.ts` converts version 1 templates (with pictures inside) into version 2 (pictures moved to the library). Real apps do this all the time, so people's old files keep working.
+
+**Asynchronous code.** Reading a file or the database takes a moment, so those functions return a *Promise*, a value that arrives later. `await` pauses that function until it arrives, without freezing the page. Look at `addAssetToCard` in `App.tsx`: it waits for `measureImage` before it can work out the right size.
+
+**Context.** The canvas elements need to look up pictures by id. Instead of passing the library through every layer of components, `App` wraps everything in `<AssetsContext.Provider>`, and any component inside can call `useAsset(id)`.
+
+**Fields are just a label on an element.** A field is the optional `field: { name, kind }` on an element (see `types.ts`). The element still decides *where* and *how* it's drawn; the field says *this part changes per card*. In step 4, each card will store one value per field.
+
+### Try this yourself
+
+1. Add your own icon: save any `.svg` or `.png` into `src/library/samples/icons/` and reload. It appears in the library with a name made from the file name.
+2. In `src/panels/AssetsPanel.tsx`, swap the order of the `SECTIONS` so Icons come first.
+3. In `App.tsx`, `addAssetToCard` places new icons at 20 mm. Make it 12 mm.
+4. Harder: in `FieldsPanel.tsx`, show a count at the top, like “7 fields”.

@@ -25,7 +25,8 @@ export function LayersPanel({ elements, selectedId, onSelect, onToggle, onMove }
         <li key={el.id} className={el.id === selectedId ? 'selected' : undefined}>
           <button type="button" className="layer-name" onClick={() => onSelect(el.id)}>
             <span className="layer-icon">{ICONS[el.type]}</span>
-            <span className={el.hidden ? 'muted' : undefined}>{el.name}</span>
+            <span className={el.hidden ? 'layer-label muted' : 'layer-label'}>{el.name}</span>
+            {el.field && <span className="badge" title={`Field: ${el.field.name}`}>field</span>}
           </button>
           <span className="layer-actions">
             <button type="button" title="Move up" disabled={index === 0} onClick={() => onMove(el.id, 'up')}>

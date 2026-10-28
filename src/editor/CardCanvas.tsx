@@ -1,5 +1,5 @@
 import type Konva from 'konva'
-import { useEffect, useRef } from 'react'
+import { type DragEvent, useEffect, useRef } from 'react'
 import { Group, Layer, Line, Rect, Stage, Transformer } from 'react-konva'
 import { CARD_CORNER_RADIUS_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM, SAFE_MARGIN_MM } from './card'
 import { ElementNode } from './ElementNode'
@@ -18,6 +18,8 @@ type Props = {
   snap: boolean
   onSelect: (id: string | null) => void
   onChange: (id: string, patch: Partial<CardElement>) => void
+  // Something (an asset, or files) was dropped on the card at this point, in mm.
+  onDrop: (data: DataTransfer, at: { x: number; y: number }) => void
 }
 
 // The drawing surface. Konva draws shapes onto an HTML <canvas>:
@@ -25,7 +27,8 @@ type Props = {
 //
 // The trick that keeps everything in millimetres: the Stage is *scaled* by
 // pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
-export function CardCanvas({ template, selectedId, pixelsPerMm, showGrid, gridStep, snap, onSelect, onChange }: Props) {
+export function CardCanvas(props: Props) {
+  const { template, selectedId, pixelsPerMm, showGrid, gridStep, snap, onSelect, onChange, onDrop } = props
   const stageRef = useRef<Konva.Stage>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
   const snapStep = snap ? gridStep : null
@@ -55,59 +58,73 @@ export function CardCanvas({ template, selectedId, pixelsPerMm, showGrid, gridSt
     return { x: toPx(snapTo(toMm(pos.x), snapStep)), y: toPx(snapTo(toMm(pos.y), snapStep)) }
   }
 
+  // Dropping uses the browser's own drag-and-drop, which knows nothing about
+  // Konva. So we ask the stage where the mouse is, and convert that to card mm.
+  function handleDrop(e: DragEvent) {
+    e.preventDefault()
+    const stage = stageRef.current
+    if (!stage) return
+    stage.setPointersPositions(e.nativeEvent)
+    const pointer = stage.getPointerPosition()
+    if (!pointer) return
+    onDrop(e.dataTransfer, { x: pointer.x / pixelsPerMm - PADDING_MM, y: pointer.y / pixelsPerMm - PADDING_MM })
+  }
+
   const stageWidthMm = CARD_WIDTH_MM + PADDING_MM * 2
   const stageHeightMm = CARD_HEIGHT_MM + PADDING_MM * 2
 
   return (
-    <Stage
-      ref={stageRef}
-      width={stageWidthMm * pixelsPerMm}
-      height={stageHeightMm * pixelsPerMm}
-      scaleX={pixelsPerMm}
-      scaleY={pixelsPerMm}
-      onMouseDown={handleStageMouseDown}
-      onTouchStart={handleStageMouseDown}
-    >
-      <Layer>
-        <Group x={PADDING_MM} y={PADDING_MM}>
-          {/* Shadow and background of the card itself. */}
-          <Rect
-            name="card-background"
-            width={CARD_WIDTH_MM}
-            height={CARD_HEIGHT_MM}
-            cornerRadius={CARD_CORNER_RADIUS_MM}
-            fill={template.background}
-            shadowColor="black"
-            shadowOpacity={0.2}
-            shadowBlur={3}
-            shadowOffsetY={0.5}
-          />
-          {/* Elements are clipped to the card's rounded shape, like when it's cut. */}
-          <Group clipFunc={(ctx) => roundedRectPath(ctx, CARD_WIDTH_MM, CARD_HEIGHT_MM, CARD_CORNER_RADIUS_MM)}>
-            {template.elements.map((el) => (
-              <ElementNode
-                key={el.id}
-                element={el}
-                snapStep={snapStep}
-                onSelect={() => onSelect(el.id)}
-                onChange={(patch) => onChange(el.id, patch)}
-              />
-            ))}
+    <div onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
+      <Stage
+        ref={stageRef}
+        width={stageWidthMm * pixelsPerMm}
+        height={stageHeightMm * pixelsPerMm}
+        scaleX={pixelsPerMm}
+        scaleY={pixelsPerMm}
+        onMouseDown={handleStageMouseDown}
+        onTouchStart={handleStageMouseDown}
+      >
+        <Layer>
+          <Group x={PADDING_MM} y={PADDING_MM}>
+            {/* Shadow and background of the card itself. */}
+            <Rect
+              name="card-background"
+              width={CARD_WIDTH_MM}
+              height={CARD_HEIGHT_MM}
+              cornerRadius={CARD_CORNER_RADIUS_MM}
+              fill={template.background}
+              shadowColor="black"
+              shadowOpacity={0.2}
+              shadowBlur={3}
+              shadowOffsetY={0.5}
+            />
+            {/* Elements are clipped to the card's rounded shape, like when it's cut. */}
+            <Group clipFunc={(ctx) => roundedRectPath(ctx, CARD_WIDTH_MM, CARD_HEIGHT_MM, CARD_CORNER_RADIUS_MM)}>
+              {template.elements.map((el) => (
+                <ElementNode
+                  key={el.id}
+                  element={el}
+                  snapStep={snapStep}
+                  onSelect={() => onSelect(el.id)}
+                  onChange={(patch) => onChange(el.id, patch)}
+                />
+              ))}
+            </Group>
+            {showGrid && <Guides gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
           </Group>
-          {showGrid && <Guides gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
-        </Group>
-        <Transformer
-          ref={transformerRef}
-          rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
-          anchorDragBoundFunc={snapAnchor}
-          flipEnabled={false}
-          ignoreStroke
-          borderStroke="#2f7de1"
-          anchorStroke="#2f7de1"
-          anchorSize={8}
-        />
-      </Layer>
-    </Stage>
+          <Transformer
+            ref={transformerRef}
+            rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
+            anchorDragBoundFunc={snapAnchor}
+            flipEnabled={false}
+            ignoreStroke
+            borderStroke="#2f7de1"
+            anchorStroke="#2f7de1"
+            anchorSize={8}
+          />
+        </Layer>
+      </Stage>
+    </div>
   )
 }
 
