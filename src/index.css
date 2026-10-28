@@ -1,0 +1,19 @@
+/* Colours are defined once here as variables and reused everywhere. */
+:root {
+  --text: #1f1d1a;
+  --muted: #6f6a62;
+  --surface: #fbfaf7;
+  --workspace: #e7e4de;
+  --border: #d8d4cc;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}

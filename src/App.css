@@ -1,0 +1,63 @@
+/* CSS grid splits the page into named areas: a top bar over three columns. */
+.app {
+  display: grid;
+  grid-template-columns: 240px 1fr 260px;
+  grid-template-rows: 48px 1fr;
+  grid-template-areas:
+    'topbar topbar topbar'
+    'left   work   right';
+  height: 100vh;
+}
+
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.panel {
+  background: var(--surface);
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+
+.panel h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.panel-left {
+  grid-area: left;
+  border-right: 1px solid var(--border);
+}
+
+.panel-right {
+  grid-area: right;
+  border-left: 1px solid var(--border);
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The grey area the card sits on, centred. */
+.workspace {
+  grid-area: work;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background: var(--workspace);
+}
