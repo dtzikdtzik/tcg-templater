@@ -1,4 +1,11 @@
 # Builds the app and publishes it to GitHub Pages on every push to main.
+#
+# It only runs once Pages is switched on. To switch it on:
+#   1. Settings -> Pages -> Source: "GitHub Actions"
+#      (on a free GitHub account the repo must be public for this).
+#   2. Settings -> Secrets and variables -> Actions -> Variables tab ->
+#      New repository variable: name PAGES_ENABLED, value true.
+# Until then, this workflow is skipped instead of failing.
 name: Deploy to GitHub Pages
 
 on:
@@ -17,6 +24,7 @@ concurrency:
 
 jobs:
   build:
+    if: vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
