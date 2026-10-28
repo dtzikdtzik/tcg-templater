@@ -11,16 +11,20 @@ const PADDING_MM = 8
 
 type Props = {
   template: Template
-  selectedId: string | null
   pixelsPerMm: number
-  showGrid: boolean
-  gridStep: number
-  snap: boolean
-  onSelect: (id: string | null) => void
-  onChange: (id: string, patch: Partial<CardElement>) => void
+  // A read-only canvas just shows the card: no selecting, dragging or grid.
+  readOnly?: boolean
+  selectedId?: string | null
+  showGrid?: boolean
+  gridStep?: number
+  snap?: boolean
+  onSelect?: (id: string | null) => void
+  onChange?: (id: string, patch: Partial<CardElement>) => void
   // Something (an asset, or files) was dropped on the card at this point, in mm.
-  onDrop: (data: DataTransfer, at: { x: number; y: number }) => void
+  onDrop?: (data: DataTransfer, at: { x: number; y: number }) => void
 }
+
+const ignore = () => {}
 
 // The drawing surface. Konva draws shapes onto an HTML <canvas>:
 //   Stage = the whole canvas, Layer = a sheet on it, Rect/Text = shapes.
@@ -28,7 +32,8 @@ type Props = {
 // The trick that keeps everything in millimetres: the Stage is *scaled* by
 // pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
 export function CardCanvas(props: Props) {
-  const { template, selectedId, pixelsPerMm, showGrid, gridStep, snap, onSelect, onChange, onDrop } = props
+  const { template, pixelsPerMm, readOnly = false, selectedId = null, showGrid = false, gridStep = 1, snap = false } = props
+  const { onSelect = ignore, onChange = ignore, onDrop = ignore } = props
   const stageRef = useRef<Konva.Stage>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
   const snapStep = snap ? gridStep : null
@@ -39,9 +44,9 @@ export function CardCanvas(props: Props) {
     const transformer = transformerRef.current
     const stage = stageRef.current
     if (!transformer || !stage) return
-    const node = selected && !selected.locked && !selected.hidden ? stage.findOne('#' + selected.id) : undefined
+    const node = selected && !readOnly && !selected.locked && !selected.hidden ? stage.findOne('#' + selected.id) : undefined
     transformer.nodes(node ? [node] : [])
-  }, [selected])
+  }, [selected, readOnly])
 
   // Clicking empty space (or the card background) clears the selection.
   function handleStageMouseDown(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
@@ -104,13 +109,14 @@ export function CardCanvas(props: Props) {
                 <ElementNode
                   key={el.id}
                   element={el}
+                  interactive={!readOnly}
                   snapStep={snapStep}
                   onSelect={() => onSelect(el.id)}
                   onChange={(patch) => onChange(el.id, patch)}
                 />
               ))}
             </Group>
-            {showGrid && <Guides gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
+            {showGrid && !readOnly && <Guides gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
           </Group>
           <Transformer
             ref={transformerRef}

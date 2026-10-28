@@ -2,7 +2,16 @@
 
 A browser app for designing trading-card-game card templates, cards, and decks.
 
-![The editor so far](docs/step-3.png)
+![Cards made from a template](docs/step-4.png)
+
+## What it does
+
+1. **Design** a card template on a 63 × 88 mm canvas: text, shapes, icons and pictures, with snap to grid, layers and undo.
+2. Mark the parts that change per card as **fields** (name, cost, art, rules…).
+3. Switch to **Cards** to fill in one row per card, or edit them all in a spreadsheet via CSV.
+4. **Export** print-ready PNGs (300 dpi) or PDF sheets with crop marks.
+
+Change the template at any time and every card follows.
 
 ## Run it on your computer
 

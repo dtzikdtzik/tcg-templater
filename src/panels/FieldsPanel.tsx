@@ -24,7 +24,7 @@ export function FieldsPanel({ elements, selectedId, onSelect, onChangeText }: Pr
 
   return (
     <>
-      <p className="hint">Each field gets its own value on every card. Values here are samples for the preview.</p>
+      <p className="hint">Each field gets its own value on every card (see Cards). Values here are samples for designing.</p>
       <ul className="fields">
         {fields.map((el) => (
           <li key={el.id} className={el.id === selectedId ? 'selected' : undefined}>

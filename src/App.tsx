@@ -9,8 +9,9 @@ import {
   starterTemplate,
 } from './editor/elements'
 import { useHistory } from './editor/history'
-import { downloadTemplate, loadSavedTemplate, parseTemplate, pickFiles, saveTemplate } from './editor/storage'
+import { pickFiles } from './editor/storage'
 import type { CardElement, ElementType, Template } from './editor/types'
+import { CardsView } from './cards/CardsView'
 import { AssetsContext } from './library/AssetsContext'
 import { BUILT_IN_ASSETS } from './library/builtins'
 import { IMAGE_TYPES, isImageFile, loadLibrary, measureImage, readAssetFile, saveLibrary } from './library/storage'
@@ -21,22 +22,44 @@ import { FieldsPanel } from './panels/FieldsPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { Toolbar } from './panels/Toolbar'
+import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
+import type { Card, Project } from './project/types'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
+type Mode = 'design' | 'cards'
 
 const MIN_ZOOM = 2
 const MAX_ZOOM = 24
 
-// The editor screen. It owns the template data and passes pieces of it,
-// plus functions to change it, down to the toolbar, panels and canvas.
+// The whole app. It owns the project data (the template and its cards) and
+// passes pieces of it, plus functions to change it, down to everything else.
 function App() {
-  // Read the autosaved template once. Old saves may bring pictures that need
+  // Read the autosaved project once. Old saves may bring pictures that need
   // moving into the asset library (see `upgrade` in editor/storage.ts).
-  const [saved] = useState(loadSavedTemplate)
-  const history = useHistory<Template>(() => saved?.template ?? starterTemplate())
-  const template = history.present
-  const { change } = history
+  const [saved] = useState(loadSavedProject)
+  const history = useHistory<Project>(() => saved?.project ?? { template: starterTemplate(), cards: [] })
+  const { template, cards } = history.present
+  const changeProject = history.change
+
+  // Undo history covers the template and the cards together, so these two
+  // helpers change just one part of the project.
+  const change = useCallback(
+    (update: (t: Template) => Template, mergeKey?: string) =>
+      changeProject((p) => {
+        const next = update(p.template)
+        return next === p.template ? p : { ...p, template: next }
+      }, mergeKey),
+    [changeProject],
+  )
+  const changeCards = useCallback(
+    (update: (c: Card[]) => Card[], mergeKey?: string) =>
+      changeProject((p) => ({ ...p, cards: update(p.cards) }), mergeKey && `cards:${mergeKey}`),
+    [changeProject],
+  )
+
+  const [mode, setMode] = useState<Mode>('design')
+  const [selectedCardId, setSelectedCardId] = useState<string | null>(cards[0]?.id ?? null)
 
   // The asset library: built-in samples plus your uploads.
   const [uploads, setUploads] = useState<Asset[]>([])
@@ -55,12 +78,12 @@ function App() {
 
   const selected = template.elements.find((el) => el.id === selectedId)
 
-  // Autosave: shortly after the template stops changing, write it to browser
+  // Autosave: shortly after the project stops changing, write it to browser
   // storage. Waiting a moment avoids re-saving on every single keystroke.
   useEffect(() => {
-    const timer = setTimeout(() => setSaveFailed(!saveTemplate(template)), 300)
+    const timer = setTimeout(() => setSaveFailed(!saveProject(history.present)), 300)
     return () => clearTimeout(timer)
-  }, [template])
+  }, [history.present])
 
   // Load the asset library once when the app starts...
   useEffect(() => {
@@ -138,8 +161,10 @@ function App() {
   }
 
   function deleteAsset(asset: Asset) {
-    const users = template.elements.filter((el) => el.type === 'image' && el.assetId === asset.id).length
-    const warning = users > 0 ? `\n\nIt's used ${users} time(s) on this template; those will show empty boxes.` : ''
+    const onTemplate = template.elements.filter((el) => el.type === 'image' && el.assetId === asset.id).length
+    const onCards = cards.filter((c) => Object.values(c.values).includes(asset.id)).length
+    const users = onTemplate + onCards
+    const warning = users > 0 ? `\n\nIt's used ${users} time(s) on the template or cards; those will be empty.` : ''
     if (!confirm(`Delete “${asset.name}” from your library? This can't be undone.${warning}`)) return
     setUploads((current) => current.filter((a) => a.id !== asset.id))
   }
@@ -207,20 +232,22 @@ function App() {
 
   // ----- Files -----
 
-  function newTemplate() {
-    if (!confirm('Start a new, empty template? (You can undo this.)')) return
-    change(() => blankTemplate())
+  function newProject() {
+    if (!confirm('Start a new, empty template with no cards? (You can undo this.)')) return
+    changeProject(() => ({ template: blankTemplate(), cards: [] }))
     setSelectedId(null)
+    setSelectedCardId(null)
   }
 
-  async function importTemplate() {
+  async function openProject() {
     const [file] = await pickFiles('.json,application/json')
     if (!file) return
     try {
-      const loaded = parseTemplate(await file.text())
+      const loaded = parseProject(await file.text())
       setUploads((current) => mergeAssets(current, loaded.assets))
-      change(() => loaded.template)
+      changeProject(() => loaded.project)
       setSelectedId(null)
+      setSelectedCardId(loaded.project.cards[0]?.id ?? null)
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Could not open that file.')
     }
@@ -243,6 +270,8 @@ function App() {
       } else if (mod && key === 'y') {
         e.preventDefault()
         history.redo()
+      } else if (mode !== 'design') {
+        // The shortcuts below only make sense while designing.
       } else if (mod && key === 'd') {
         e.preventDefault()
         duplicateSelected()
@@ -261,101 +290,138 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [history, selected, deleteSelected, duplicateSelected, updateElement])
+  }, [history, mode, selected, deleteSelected, duplicateSelected, updateElement])
 
   return (
     <AssetsContext.Provider value={assetsById}>
-      <div className="app">
+      <div className={mode === 'design' ? 'app' : 'app cards-mode'}>
         <header className="topbar">
           <h1>TCG Templater</h1>
-          <Toolbar
-            onAdd={addElement}
-            onUndo={history.undo}
-            onRedo={history.redo}
-            canUndo={history.canUndo}
-            canRedo={history.canRedo}
-            zoomPercent={Math.round((pixelsPerMm / ACTUAL_SIZE_PX_PER_MM) * 100)}
-            onZoom={zoom}
-            showGrid={showGrid}
-            onShowGrid={setShowGrid}
-            snap={snap}
-            onSnap={setSnap}
-            gridStep={gridStep}
-            onGridStep={setGridStep}
-            onNew={newTemplate}
-            onImport={importTemplate}
-            onExport={() => downloadTemplate(template, assetsById)}
-          />
-        </header>
-
-        <aside className="panel panel-left">
-          <div className="tabs" role="tablist">
-            {(['layers', 'assets', 'fields'] as const).map((tab) => (
-              <button key={tab} type="button" role="tab" aria-selected={leftTab === tab} onClick={() => setLeftTab(tab)}>
-                {tab}
-              </button>
-            ))}
+          <div className="tabs mode-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === 'design'} onClick={() => setMode('design')}>
+              Design
+            </button>
+            <button type="button" role="tab" aria-selected={mode === 'cards'} onClick={() => setMode('cards')}>
+              Cards ({cards.length})
+            </button>
           </div>
-          {leftTab === 'layers' && (
-            <LayersPanel
-              elements={template.elements}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onToggle={toggleFlag}
-              onMove={moveLayer}
+          {mode === 'design' ? (
+            <Toolbar
+              onAdd={addElement}
+              onUndo={history.undo}
+              onRedo={history.redo}
+              canUndo={history.canUndo}
+              canRedo={history.canRedo}
+              zoomPercent={Math.round((pixelsPerMm / ACTUAL_SIZE_PX_PER_MM) * 100)}
+              onZoom={zoom}
+              showGrid={showGrid}
+              onShowGrid={setShowGrid}
+              snap={snap}
+              onSnap={setSnap}
+              gridStep={gridStep}
+              onGridStep={setGridStep}
             />
-          )}
-          {leftTab === 'assets' && (
-            <AssetsPanel
-              assets={allAssets}
-              onAdd={(asset) => addAssetToCard(asset)}
-              onImport={importFiles}
-              onPickFiles={uploadFiles}
-              onRename={renameAsset}
-              onDelete={deleteAsset}
-            />
-          )}
-          {leftTab === 'fields' && (
-            <FieldsPanel
-              elements={template.elements}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onChangeText={(id, text) => updateElement(id, { text }, 'text')}
-            />
-          )}
-        </aside>
-
-        <main className="workspace" ref={workspaceRef}>
-          <CardCanvas
-            template={template}
-            selectedId={selectedId}
-            pixelsPerMm={pixelsPerMm}
-            showGrid={showGrid}
-            gridStep={gridStep}
-            snap={snap}
-            onSelect={setSelectedId}
-            onChange={(id, patch) => updateElement(id, patch)}
-            onDrop={handleDrop}
-          />
-          {saveFailed && <p className="warning">Autosave failed. Use “Save as file” to keep your work.</p>}
-        </main>
-
-        <aside className="panel panel-right">
-          <PropertiesPanel
-            template={template}
-            selected={selected}
-            onTemplateChange={(patch, key) => change((t) => ({ ...t, ...patch }), `template:${key}`)}
-            onElementChange={(patch, key) => selected && updateElement(selected.id, patch, key)}
-            assets={allAssets}
-            onUploadImage={uploadForSelected}
-          />
-          {selected && (
-            <div className="panel-actions">
-              <button type="button" onClick={duplicateSelected}>Duplicate</button>
-              <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+          ) : (
+            <div className="toolbar">
+              <div className="tool-group">
+                <button type="button" onClick={history.undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)">↶</button>
+                <button type="button" onClick={history.redo} disabled={!history.canRedo}
+                  title="Redo (Ctrl+Shift+Z)">↷</button>
+              </div>
             </div>
           )}
-        </aside>
+          <div className="tool-group">
+            <button type="button" onClick={newProject}>New</button>
+            <button type="button" onClick={openProject}>Open…</button>
+            <button type="button" onClick={() => downloadProject(history.present, assetsById)}>Save as file</button>
+          </div>
+        </header>
+
+        {mode === 'cards' && (
+          <CardsView
+            template={template}
+            cards={cards}
+            assets={allAssets}
+            assetsById={assetsById}
+            selectedCardId={selectedCardId}
+            onSelectCard={setSelectedCardId}
+            onChangeCards={changeCards}
+            onEditTemplate={() => setMode('design')}
+          />
+        )}
+
+        {mode === 'design' && (
+          <>
+            <aside className="panel panel-left">
+              <div className="tabs" role="tablist">
+                {(['layers', 'assets', 'fields'] as const).map((tab) => (
+                  <button key={tab} type="button" role="tab" aria-selected={leftTab === tab} onClick={() => setLeftTab(tab)}>
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              {leftTab === 'layers' && (
+                <LayersPanel
+                  elements={template.elements}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onToggle={toggleFlag}
+                  onMove={moveLayer}
+                />
+              )}
+              {leftTab === 'assets' && (
+                <AssetsPanel
+                  assets={allAssets}
+                  onAdd={(asset) => addAssetToCard(asset)}
+                  onImport={importFiles}
+                  onPickFiles={uploadFiles}
+                  onRename={renameAsset}
+                  onDelete={deleteAsset}
+                />
+              )}
+              {leftTab === 'fields' && (
+                <FieldsPanel
+                  elements={template.elements}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onChangeText={(id, text) => updateElement(id, { text }, 'text')}
+                />
+              )}
+            </aside>
+
+            <main className="workspace" ref={workspaceRef}>
+              <CardCanvas
+                template={template}
+                selectedId={selectedId}
+                pixelsPerMm={pixelsPerMm}
+                showGrid={showGrid}
+                gridStep={gridStep}
+                snap={snap}
+                onSelect={setSelectedId}
+                onChange={(id, patch) => updateElement(id, patch)}
+                onDrop={handleDrop}
+              />
+              {saveFailed && <p className="warning">Autosave failed. Use “Save as file” to keep your work.</p>}
+            </main>
+
+            <aside className="panel panel-right">
+              <PropertiesPanel
+                template={template}
+                selected={selected}
+                onTemplateChange={(patch, key) => change((t) => ({ ...t, ...patch }), `template:${key}`)}
+                onElementChange={(patch, key) => selected && updateElement(selected.id, patch, key)}
+                assets={allAssets}
+                onUploadImage={uploadForSelected}
+              />
+              {selected && (
+                <div className="panel-actions">
+                  <button type="button" onClick={duplicateSelected}>Duplicate</button>
+                  <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+                </div>
+              )}
+            </aside>
+          </>
+        )}
       </div>
     </AssetsContext.Provider>
   )
