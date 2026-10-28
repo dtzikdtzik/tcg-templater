@@ -1,0 +1,134 @@
+import type Konva from 'konva'
+import { Ellipse, Group, Image, Rect, Text } from 'react-konva'
+import { PT_TO_MM } from './card'
+import { snapTo } from './snap'
+import type { CardElement } from './types'
+import { useImage } from './useImage'
+
+type Props = {
+  element: CardElement
+  // Grid step in mm to snap to while dragging, or null for free movement.
+  snapStep: number | null
+  onSelect: () => void
+  onChange: (patch: Partial<CardElement>) => void
+}
+
+// One element on the card. Every element is a Group placed at (x, y) and
+// rotated; the actual shape sits inside it at (0, 0). That way all kinds of
+// elements can be moved, resized and rotated by the same code.
+export function ElementNode({ element: el, snapStep, onSelect, onChange }: Props) {
+  function handleDragMove(e: Konva.KonvaEventObject<DragEvent>) {
+    const node = e.target
+    node.x(snapTo(node.x(), snapStep))
+    node.y(snapTo(node.y(), snapStep))
+  }
+
+  function handleDragEnd(e: Konva.KonvaEventObject<DragEvent>) {
+    onChange({ x: e.target.x(), y: e.target.y() })
+  }
+
+  // While resizing, Konva stretches the Group with scaleX/scaleY. When the
+  // user lets go, we turn that stretch into a real width/height and reset the
+  // scale to 1, so the saved data stays simple.
+  function handleTransformEnd(e: Konva.KonvaEventObject<Event>) {
+    const node = e.target
+    let x = node.x()
+    let y = node.y()
+    let width = el.width * node.scaleX()
+    let height = el.height * node.scaleY()
+    const rotation = node.rotation()
+    node.scaleX(1)
+    node.scaleY(1)
+    // Line the edges up exactly with the grid (only when not rotated).
+    if (snapStep && rotation % 360 === 0) {
+      const right = snapTo(x + width, snapStep)
+      const bottom = snapTo(y + height, snapStep)
+      x = snapTo(x, snapStep)
+      y = snapTo(y, snapStep)
+      width = right - x
+      height = bottom - y
+    }
+    onChange({
+      x: round(x),
+      y: round(y),
+      width: round(Math.max(1, width)),
+      height: round(Math.max(1, height)),
+      rotation: round(rotation),
+    })
+  }
+
+  return (
+    <Group
+      id={el.id}
+      x={el.x}
+      y={el.y}
+      rotation={el.rotation}
+      visible={!el.hidden}
+      listening={!el.locked}
+      draggable={!el.locked}
+      onMouseDown={onSelect}
+      onTouchStart={onSelect}
+      onDragMove={handleDragMove}
+      onDragEnd={handleDragEnd}
+      onTransformEnd={handleTransformEnd}
+    >
+      <Shape element={el} />
+    </Group>
+  )
+}
+
+function round(value: number) {
+  return Number(value.toFixed(2))
+}
+
+function Shape({ element: el }: { element: CardElement }) {
+  switch (el.type) {
+    case 'rect':
+      return (
+        <Rect
+          width={el.width}
+          height={el.height}
+          fill={el.fill}
+          stroke={el.stroke}
+          strokeWidth={el.strokeWidth}
+          cornerRadius={el.cornerRadius}
+        />
+      )
+    case 'ellipse':
+      return (
+        <Ellipse
+          x={el.width / 2}
+          y={el.height / 2}
+          radiusX={el.width / 2}
+          radiusY={el.height / 2}
+          fill={el.fill}
+          stroke={el.stroke}
+          strokeWidth={el.strokeWidth}
+        />
+      )
+    case 'text':
+      return (
+        <Text
+          width={el.width}
+          height={el.height}
+          text={el.text}
+          fontSize={el.fontSize * PT_TO_MM}
+          fontFamily={el.fontFamily}
+          fontStyle={[el.italic && 'italic', el.bold && 'bold'].filter(Boolean).join(' ') || 'normal'}
+          align={el.align}
+          fill={el.fill}
+        />
+      )
+    case 'image':
+      return <ImageShape src={el.src} width={el.width} height={el.height} />
+  }
+}
+
+function ImageShape({ src, width, height }: { src: string; width: number; height: number }) {
+  const image = useImage(src)
+  if (!image) {
+    // A placeholder box until an image is chosen (or while it loads).
+    return <Rect width={width} height={height} fill="#e4e0d8" stroke="#a39d92" strokeWidth={0.3} dash={[1, 1]} />
+  }
+  return <Image image={image} width={width} height={height} />
+}

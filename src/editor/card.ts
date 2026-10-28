@@ -6,3 +6,13 @@ export const CARD_HEIGHT_MM = 88
 
 // Rounded corners, also in mm (most printed cards use about 3 mm).
 export const CARD_CORNER_RADIUS_MM = 3
+
+// Printers can't cut perfectly, so important content should stay this far
+// inside the edge. The canvas shows this as a dashed "safe area".
+export const SAFE_MARGIN_MM = 3
+
+// Font sizes are in points; the canvas works in mm.
+export const PT_TO_MM = 25.4 / 72
+
+// A screen at 96 dpi shows about 3.78 pixels per mm. We call that zoom 100%.
+export const ACTUAL_SIZE_PX_PER_MM = 96 / 25.4

@@ -1,38 +1,159 @@
-import { Layer, Rect, Stage, Text } from 'react-konva'
-import { CARD_CORNER_RADIUS_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM } from './card'
+import type Konva from 'konva'
+import { useEffect, useRef } from 'react'
+import { Group, Layer, Line, Rect, Stage, Transformer } from 'react-konva'
+import { CARD_CORNER_RADIUS_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM, SAFE_MARGIN_MM } from './card'
+import { ElementNode } from './ElementNode'
+import { snapTo } from './snap'
+import type { CardElement, Template } from './types'
+
+// Empty space around the card, in mm, so handles near the edge stay reachable.
+const PADDING_MM = 8
 
 type Props = {
-  // How many screen pixels one millimetre takes up. Changing this is "zoom".
+  template: Template
+  selectedId: string | null
   pixelsPerMm: number
+  showGrid: boolean
+  gridStep: number
+  snap: boolean
+  onSelect: (id: string | null) => void
+  onChange: (id: string, patch: Partial<CardElement>) => void
 }
 
 // The drawing surface. Konva draws shapes onto an HTML <canvas>:
 //   Stage = the whole canvas, Layer = a sheet on it, Rect/Text = shapes.
-export function CardCanvas({ pixelsPerMm }: Props) {
-  const width = CARD_WIDTH_MM * pixelsPerMm
-  const height = CARD_HEIGHT_MM * pixelsPerMm
+//
+// The trick that keeps everything in millimetres: the Stage is *scaled* by
+// pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
+export function CardCanvas({ template, selectedId, pixelsPerMm, showGrid, gridStep, snap, onSelect, onChange }: Props) {
+  const stageRef = useRef<Konva.Stage>(null)
+  const transformerRef = useRef<Konva.Transformer>(null)
+  const snapStep = snap ? gridStep : null
+  const selected = template.elements.find((el) => el.id === selectedId)
+
+  // Attach the resize/rotate handles to whichever element is selected.
+  useEffect(() => {
+    const transformer = transformerRef.current
+    const stage = stageRef.current
+    if (!transformer || !stage) return
+    const node = selected && !selected.locked && !selected.hidden ? stage.findOne('#' + selected.id) : undefined
+    transformer.nodes(node ? [node] : [])
+  }, [selected])
+
+  // Clicking empty space (or the card background) clears the selection.
+  function handleStageMouseDown(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
+    const target = e.target
+    if (target === target.getStage() || target.name() === 'card-background') onSelect(null)
+  }
+
+  // Snap the corner handles to the grid while resizing. Konva gives us the
+  // handle's position in screen pixels, so convert to card mm and back.
+  function snapAnchor(_old: Konva.Vector2d, pos: Konva.Vector2d): Konva.Vector2d {
+    if (!snapStep || (selected && selected.rotation % 360 !== 0)) return pos
+    const toMm = (px: number) => px / pixelsPerMm - PADDING_MM
+    const toPx = (mm: number) => (mm + PADDING_MM) * pixelsPerMm
+    return { x: toPx(snapTo(toMm(pos.x), snapStep)), y: toPx(snapTo(toMm(pos.y), snapStep)) }
+  }
+
+  const stageWidthMm = CARD_WIDTH_MM + PADDING_MM * 2
+  const stageHeightMm = CARD_HEIGHT_MM + PADDING_MM * 2
 
   return (
-    <Stage width={width} height={height}>
+    <Stage
+      ref={stageRef}
+      width={stageWidthMm * pixelsPerMm}
+      height={stageHeightMm * pixelsPerMm}
+      scaleX={pixelsPerMm}
+      scaleY={pixelsPerMm}
+      onMouseDown={handleStageMouseDown}
+      onTouchStart={handleStageMouseDown}
+    >
       <Layer>
-        {/* The blank card itself. */}
-        <Rect
-          width={width}
-          height={height}
-          cornerRadius={CARD_CORNER_RADIUS_MM * pixelsPerMm}
-          fill="#ffffff"
-          stroke="#c9c4ba"
-          strokeWidth={1}
-        />
-        <Text
-          text={`${CARD_WIDTH_MM} × ${CARD_HEIGHT_MM} mm`}
-          width={width}
-          y={height / 2 - 8}
-          align="center"
-          fontSize={14}
-          fill="#9a948a"
+        <Group x={PADDING_MM} y={PADDING_MM}>
+          {/* Shadow and background of the card itself. */}
+          <Rect
+            name="card-background"
+            width={CARD_WIDTH_MM}
+            height={CARD_HEIGHT_MM}
+            cornerRadius={CARD_CORNER_RADIUS_MM}
+            fill={template.background}
+            shadowColor="black"
+            shadowOpacity={0.2}
+            shadowBlur={3}
+            shadowOffsetY={0.5}
+          />
+          {/* Elements are clipped to the card's rounded shape, like when it's cut. */}
+          <Group clipFunc={(ctx) => roundedRectPath(ctx, CARD_WIDTH_MM, CARD_HEIGHT_MM, CARD_CORNER_RADIUS_MM)}>
+            {template.elements.map((el) => (
+              <ElementNode
+                key={el.id}
+                element={el}
+                snapStep={snapStep}
+                onSelect={() => onSelect(el.id)}
+                onChange={(patch) => onChange(el.id, patch)}
+              />
+            ))}
+          </Group>
+          {showGrid && <Guides gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
+        </Group>
+        <Transformer
+          ref={transformerRef}
+          rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
+          anchorDragBoundFunc={snapAnchor}
+          flipEnabled={false}
+          ignoreStroke
+          borderStroke="#2f7de1"
+          anchorStroke="#2f7de1"
+          anchorSize={8}
         />
       </Layer>
     </Stage>
   )
+}
+
+function roundedRectPath(ctx: Konva.Context, w: number, h: number, r: number) {
+  ctx.beginPath()
+  ctx.moveTo(r, 0)
+  ctx.arcTo(w, 0, w, h, r)
+  ctx.arcTo(w, h, 0, h, r)
+  ctx.arcTo(0, h, 0, 0, r)
+  ctx.arcTo(0, 0, w, 0, r)
+  ctx.closePath()
+}
+
+// The grid lines and the dashed print-safe area. `listening={false}` means
+// they ignore the mouse, so clicks go through to the elements underneath.
+function Guides({ gridStep, pixelsPerMm }: { gridStep: number; pixelsPerMm: number }) {
+  const hairline = 1 / pixelsPerMm // one screen pixel, expressed in mm
+  const lines = []
+  // Skip the grid when lines would be closer than 4 pixels apart.
+  if (gridStep * pixelsPerMm >= 4) {
+    for (let i = 1; i * gridStep < CARD_WIDTH_MM; i++) {
+      const x = i * gridStep
+      lines.push(<Line key={'v' + i} points={[x, 0, x, CARD_HEIGHT_MM]} stroke={gridColor(i)} strokeWidth={hairline} />)
+    }
+    for (let i = 1; i * gridStep < CARD_HEIGHT_MM; i++) {
+      const y = i * gridStep
+      lines.push(<Line key={'h' + i} points={[0, y, CARD_WIDTH_MM, y]} stroke={gridColor(i)} strokeWidth={hairline} />)
+    }
+  }
+  return (
+    <Group listening={false}>
+      {lines}
+      <Rect
+        x={SAFE_MARGIN_MM}
+        y={SAFE_MARGIN_MM}
+        width={CARD_WIDTH_MM - SAFE_MARGIN_MM * 2}
+        height={CARD_HEIGHT_MM - SAFE_MARGIN_MM * 2}
+        stroke="#e0533d"
+        strokeWidth={hairline}
+        dash={[1, 1]}
+      />
+    </Group>
+  )
+}
+
+// Every fifth line is a little darker, like on graph paper.
+function gridColor(index: number) {
+  return index % 5 === 0 ? 'rgba(47, 125, 225, 0.45)' : 'rgba(47, 125, 225, 0.12)'
 }
