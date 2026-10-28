@@ -1,21 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ACTUAL_SIZE_PX_PER_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM } from './editor/card'
 import { CardCanvas } from './editor/CardCanvas'
-import { blankTemplate, createElement, duplicateElement, starterTemplate } from './editor/elements'
-import { useHistory } from './editor/history'
 import {
-  downloadTemplate,
-  loadSavedTemplate,
-  parseTemplate,
-  pickFile,
-  readImageFile,
-  saveTemplate,
-} from './editor/storage'
+  blankTemplate,
+  createElement,
+  createImageElement,
+  duplicateElement,
+  starterTemplate,
+} from './editor/elements'
+import { useHistory } from './editor/history'
+import { downloadTemplate, loadSavedTemplate, parseTemplate, pickFiles, saveTemplate } from './editor/storage'
 import type { CardElement, ElementType, Template } from './editor/types'
+import { AssetsContext } from './library/AssetsContext'
+import { BUILT_IN_ASSETS } from './library/builtins'
+import { IMAGE_TYPES, isImageFile, loadLibrary, measureImage, readAssetFile, saveLibrary } from './library/storage'
+import type { Asset } from './library/types'
+import { ASSET_DRAG_TYPE } from './panels/AssetGrid'
+import { AssetsPanel } from './panels/AssetsPanel'
+import { FieldsPanel } from './panels/FieldsPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
 import { Toolbar } from './panels/Toolbar'
 import './App.css'
+
+type LeftTab = 'layers' | 'assets' | 'fields'
 
 const MIN_ZOOM = 2
 const MAX_ZOOM = 24
@@ -23,9 +31,18 @@ const MAX_ZOOM = 24
 // The editor screen. It owns the template data and passes pieces of it,
 // plus functions to change it, down to the toolbar, panels and canvas.
 function App() {
-  const history = useHistory<Template>(() => loadSavedTemplate() ?? starterTemplate())
+  // Read the autosaved template once. Old saves may bring pictures that need
+  // moving into the asset library (see `upgrade` in editor/storage.ts).
+  const [saved] = useState(loadSavedTemplate)
+  const history = useHistory<Template>(() => saved?.template ?? starterTemplate())
   const template = history.present
   const { change } = history
+
+  // The asset library: built-in samples plus your uploads.
+  const [uploads, setUploads] = useState<Asset[]>([])
+  const [libraryLoaded, setLibraryLoaded] = useState(false)
+  const allAssets = useMemo(() => [...uploads, ...BUILT_IN_ASSETS], [uploads])
+  const assetsById = useMemo(() => new Map(allAssets.map((a) => [a.id, a])), [allAssets])
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pixelsPerMm, setPixelsPerMm] = useState(6)
@@ -33,6 +50,7 @@ function App() {
   const [snap, setSnap] = useState(true)
   const [gridStep, setGridStep] = useState(1)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [leftTab, setLeftTab] = useState<LeftTab>('layers')
   const workspaceRef = useRef<HTMLElement>(null)
 
   const selected = template.elements.find((el) => el.id === selectedId)
@@ -43,6 +61,20 @@ function App() {
     const timer = setTimeout(() => setSaveFailed(!saveTemplate(template)), 300)
     return () => clearTimeout(timer)
   }, [template])
+
+  // Load the asset library once when the app starts...
+  useEffect(() => {
+    loadLibrary().then((stored) => {
+      setUploads(mergeAssets(stored, saved?.assets ?? []))
+      setLibraryLoaded(true)
+    })
+  }, [saved])
+
+  // ...and save it whenever it changes. (Not before it has loaded, or we'd
+  // overwrite the stored library with an empty one.)
+  useEffect(() => {
+    if (libraryLoaded) saveLibrary(uploads)
+  }, [uploads, libraryLoaded])
 
   // ----- Changing elements -----
 
@@ -60,29 +92,68 @@ function App() {
   )
 
   async function addElement(type: ElementType) {
-    const el = createElement(type, template.elements)
-    if (el.type === 'image') {
-      const image = await chooseImage()
-      if (!image) return
-      Object.assign(el, image)
+    if (type === 'image') {
+      const [asset] = await uploadFiles()
+      if (asset) await addAssetToCard(asset)
+      return
     }
+    const el = createElement(type, template.elements)
     change((t) => ({ ...t, elements: [...t.elements, el] }))
     setSelectedId(el.id)
   }
 
-  // Asks for an image file and sizes it to fit inside 40 × 40 mm, keeping its shape.
-  async function chooseImage() {
-    const file = await pickFile('image/*')
-    if (!file) return null
-    const { src, width, height } = await readImageFile(file)
-    const scale = Math.min(40 / width, 40 / height)
-    return { src, width: round(width * scale), height: round(height * scale) }
+  // ----- Assets -----
+
+  // Adds image files to the library, and returns the new assets.
+  async function importFiles(files: File[]): Promise<Asset[]> {
+    const added = await Promise.all(files.filter(isImageFile).map(readAssetFile))
+    setUploads((current) => [...added, ...current])
+    return added
   }
 
-  async function replaceImage() {
+  async function uploadFiles() {
+    return importFiles(await pickFiles(IMAGE_TYPES, true))
+  }
+
+  // Places a library picture on the card, keeping its shape. Frames and
+  // backgrounds fill the whole card; anything else starts at 20 mm.
+  async function addAssetToCard(asset: Asset, at?: { x: number; y: number }) {
+    const size = await measureImage(asset.src)
+    const isFrame = asset.category === 'frames'
+    const max = isFrame ? { width: CARD_WIDTH_MM, height: CARD_HEIGHT_MM } : { width: 20, height: 20 }
+    const el = createImageElement(template.elements, asset, size, max, isFrame ? undefined : at)
+    change((t) => ({ ...t, elements: [...t.elements, el] }))
+    setSelectedId(el.id)
+  }
+
+  async function uploadForSelected() {
     if (!selected || selected.type !== 'image') return
-    const image = await chooseImage()
-    if (image) updateElement(selected.id, image)
+    const [asset] = await uploadFiles()
+    if (asset) updateElement(selected.id, { assetId: asset.id })
+  }
+
+  function renameAsset(asset: Asset) {
+    const name = prompt('Rename asset', asset.name)?.trim()
+    if (name) setUploads((current) => current.map((a) => (a.id === asset.id ? { ...a, name } : a)))
+  }
+
+  function deleteAsset(asset: Asset) {
+    const users = template.elements.filter((el) => el.type === 'image' && el.assetId === asset.id).length
+    const warning = users > 0 ? `\n\nIt's used ${users} time(s) on this template; those will show empty boxes.` : ''
+    if (!confirm(`Delete “${asset.name}” from your library? This can't be undone.${warning}`)) return
+    setUploads((current) => current.filter((a) => a.id !== asset.id))
+  }
+
+  // Something was dropped on the card: a library asset, or files from outside.
+  async function handleDrop(data: DataTransfer, at: { x: number; y: number }) {
+    const assetId = data.getData(ASSET_DRAG_TYPE)
+    const asset = assetId ? assetsById.get(assetId) : undefined
+    if (asset) {
+      await addAssetToCard(asset, at)
+    } else {
+      const [first] = await importFiles([...data.files])
+      if (first) await addAssetToCard(first, at)
+    }
   }
 
   const deleteSelected = useCallback(() => {
@@ -143,11 +214,12 @@ function App() {
   }
 
   async function importTemplate() {
-    const file = await pickFile('.json,application/json')
+    const [file] = await pickFiles('.json,application/json')
     if (!file) return
     try {
       const loaded = parseTemplate(await file.text())
-      change(() => loaded)
+      setUploads((current) => mergeAssets(current, loaded.assets))
+      change(() => loaded.template)
       setSelectedId(null)
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Could not open that file.')
@@ -192,75 +264,107 @@ function App() {
   }, [history, selected, deleteSelected, duplicateSelected, updateElement])
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <h1>TCG Templater</h1>
-        <Toolbar
-          onAdd={addElement}
-          onUndo={history.undo}
-          onRedo={history.redo}
-          canUndo={history.canUndo}
-          canRedo={history.canRedo}
-          zoomPercent={Math.round((pixelsPerMm / ACTUAL_SIZE_PX_PER_MM) * 100)}
-          onZoom={zoom}
-          showGrid={showGrid}
-          onShowGrid={setShowGrid}
-          snap={snap}
-          onSnap={setSnap}
-          gridStep={gridStep}
-          onGridStep={setGridStep}
-          onNew={newTemplate}
-          onImport={importTemplate}
-          onExport={() => downloadTemplate(template)}
-        />
-      </header>
+    <AssetsContext.Provider value={assetsById}>
+      <div className="app">
+        <header className="topbar">
+          <h1>TCG Templater</h1>
+          <Toolbar
+            onAdd={addElement}
+            onUndo={history.undo}
+            onRedo={history.redo}
+            canUndo={history.canUndo}
+            canRedo={history.canRedo}
+            zoomPercent={Math.round((pixelsPerMm / ACTUAL_SIZE_PX_PER_MM) * 100)}
+            onZoom={zoom}
+            showGrid={showGrid}
+            onShowGrid={setShowGrid}
+            snap={snap}
+            onSnap={setSnap}
+            gridStep={gridStep}
+            onGridStep={setGridStep}
+            onNew={newTemplate}
+            onImport={importTemplate}
+            onExport={() => downloadTemplate(template, assetsById)}
+          />
+        </header>
 
-      <aside className="panel panel-left">
-        <h2>Layers</h2>
-        <LayersPanel
-          elements={template.elements}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onToggle={toggleFlag}
-          onMove={moveLayer}
-        />
-      </aside>
-
-      <main className="workspace" ref={workspaceRef}>
-        <CardCanvas
-          template={template}
-          selectedId={selectedId}
-          pixelsPerMm={pixelsPerMm}
-          showGrid={showGrid}
-          gridStep={gridStep}
-          snap={snap}
-          onSelect={setSelectedId}
-          onChange={(id, patch) => updateElement(id, patch)}
-        />
-        {saveFailed && (
-          <p className="warning">
-            Autosave failed, probably because the images are too large for browser storage. Use “Save as file”.
-          </p>
-        )}
-      </main>
-
-      <aside className="panel panel-right">
-        <PropertiesPanel
-          template={template}
-          selected={selected}
-          onTemplateChange={(patch, key) => change((t) => ({ ...t, ...patch }), `template:${key}`)}
-          onElementChange={(patch, key) => selected && updateElement(selected.id, patch, key)}
-          onReplaceImage={replaceImage}
-        />
-        {selected && (
-          <div className="panel-actions">
-            <button type="button" onClick={duplicateSelected}>Duplicate</button>
-            <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+        <aside className="panel panel-left">
+          <div className="tabs" role="tablist">
+            {(['layers', 'assets', 'fields'] as const).map((tab) => (
+              <button key={tab} type="button" role="tab" aria-selected={leftTab === tab} onClick={() => setLeftTab(tab)}>
+                {tab}
+              </button>
+            ))}
           </div>
-        )}
-      </aside>
-    </div>
+          {leftTab === 'layers' && (
+            <LayersPanel
+              elements={template.elements}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onToggle={toggleFlag}
+              onMove={moveLayer}
+            />
+          )}
+          {leftTab === 'assets' && (
+            <AssetsPanel
+              assets={allAssets}
+              onAdd={(asset) => addAssetToCard(asset)}
+              onImport={importFiles}
+              onPickFiles={uploadFiles}
+              onRename={renameAsset}
+              onDelete={deleteAsset}
+            />
+          )}
+          {leftTab === 'fields' && (
+            <FieldsPanel
+              elements={template.elements}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onChangeText={(id, text) => updateElement(id, { text }, 'text')}
+            />
+          )}
+        </aside>
+
+        <main className="workspace" ref={workspaceRef}>
+          <CardCanvas
+            template={template}
+            selectedId={selectedId}
+            pixelsPerMm={pixelsPerMm}
+            showGrid={showGrid}
+            gridStep={gridStep}
+            snap={snap}
+            onSelect={setSelectedId}
+            onChange={(id, patch) => updateElement(id, patch)}
+            onDrop={handleDrop}
+          />
+          {saveFailed && <p className="warning">Autosave failed. Use “Save as file” to keep your work.</p>}
+        </main>
+
+        <aside className="panel panel-right">
+          <PropertiesPanel
+            template={template}
+            selected={selected}
+            onTemplateChange={(patch, key) => change((t) => ({ ...t, ...patch }), `template:${key}`)}
+            onElementChange={(patch, key) => selected && updateElement(selected.id, patch, key)}
+            assets={allAssets}
+            onUploadImage={uploadForSelected}
+          />
+          {selected && (
+            <div className="panel-actions">
+              <button type="button" onClick={duplicateSelected}>Duplicate</button>
+              <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+            </div>
+          )}
+        </aside>
+      </div>
+    </AssetsContext.Provider>
   )
+}
+
+// Adds assets from `extra` that aren't already in `current`.
+function mergeAssets(current: Asset[], extra: Asset[]) {
+  const known = new Set(current.map((a) => a.id))
+  return [...extra.filter((a) => !known.has(a.id)), ...current]
 }
 
 function round(value: number) {

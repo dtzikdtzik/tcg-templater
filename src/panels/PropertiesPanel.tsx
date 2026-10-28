@@ -1,20 +1,25 @@
-import type { CardElement, Template, TextElement } from '../editor/types'
+import type { CardElement, FieldKind, Template, TextElement } from '../editor/types'
+import type { Asset } from '../library/types'
+import { AssetGrid } from './AssetGrid'
 import { CheckField, ColorField, NumberField, SelectField, TextField } from './fields'
 
 const FONTS = ['Georgia', 'Times New Roman', 'Arial', 'Verdana', 'Trebuchet MS', 'Courier New', 'Impact'] as const
 const ALIGNS = ['left', 'center', 'right'] as const
+const TEXT_FIELD_KINDS = ['text', 'number'] as const
+const FITS = ['contain', 'cover', 'stretch'] as const
 
 type Props = {
   template: Template
   selected: CardElement | undefined
   onTemplateChange: (patch: Partial<Template>, key: string) => void
   onElementChange: (patch: Partial<CardElement>, key: string) => void
-  onReplaceImage: () => void
+  assets: Asset[]
+  onUploadImage: () => void
 }
 
 // Shows editable settings for the selected element, or for the template
 // itself when nothing is selected.
-export function PropertiesPanel({ template, selected, onTemplateChange, onElementChange, onReplaceImage }: Props) {
+export function PropertiesPanel({ template, selected, onTemplateChange, onElementChange, assets, onUploadImage }: Props) {
   if (!selected) {
     return (
       <>
@@ -81,12 +86,57 @@ export function PropertiesPanel({ template, selected, onTemplateChange, onElemen
 
       {el.type === 'image' && (
         <>
-          <h3>Image</h3>
-          <button type="button" onClick={onReplaceImage}>
-            {el.src ? 'Replace image…' : 'Choose image…'}
-          </button>
+          <h3>Picture</h3>
+          <div className="picker">
+            <AssetGrid assets={assets} selectedId={el.assetId}
+              onPick={(asset) => onElementChange({ assetId: asset.id }, 'assetId')} />
+          </div>
+          <button type="button" onClick={onUploadImage}>Upload a new picture…</button>
+          <SelectField label="Fit" value={el.fit ?? 'contain'} options={FITS}
+            onChange={(fit) => onElementChange({ fit }, 'fit')} />
+          <p className="hint">Contain shows the whole picture, cover fills the box and crops, stretch distorts.</p>
         </>
       )}
+
+      {el.type !== 'rect' && el.type !== 'ellipse' && (
+        <FieldProperties el={el} elements={template.elements} onChange={onElementChange} />
+      )}
+    </>
+  )
+}
+
+// Turning an element into a field, naming it, and choosing its kind.
+function FieldProperties({ el, elements, onChange }: {
+  el: CardElement
+  elements: CardElement[]
+  onChange: Props['onElementChange']
+}) {
+  const field = el.field
+  const defaultKind: FieldKind = el.type === 'image' ? 'image' : 'text'
+  const nameTaken = field && elements.some((other) => other.id !== el.id && other.field?.name === field.name)
+  const notANumber = field?.kind === 'number' && el.type === 'text' && el.text.trim() !== '' && isNaN(Number(el.text))
+
+  return (
+    <>
+      <h3>Field</h3>
+      <CheckField
+        label="Changes per card"
+        value={!!field}
+        onChange={(on) => onChange({ field: on ? { name: el.name, kind: defaultKind } : undefined }, 'field')}
+      />
+      {field && (
+        <>
+          <TextField label="Field name" value={field.name}
+            onChange={(name) => onChange({ field: { ...field, name } }, 'field.name')} />
+          {nameTaken && <p className="hint warning-text">Another field already has this name.</p>}
+          {el.type === 'text' && (
+            <SelectField label="Kind" value={field.kind as (typeof TEXT_FIELD_KINDS)[number]}
+              options={TEXT_FIELD_KINDS} onChange={(kind) => onChange({ field: { ...field, kind } }, 'field.kind')} />
+          )}
+          {notANumber && <p className="hint warning-text">This is a number field, but the sample text isn’t a number.</p>}
+        </>
+      )}
+      {!field && <p className="hint">Fields are the parts you fill in per card, like a name, cost or artwork.</p>}
     </>
   )
 }
