@@ -23,9 +23,11 @@ import { AssetsPanel } from './panels/AssetsPanel'
 import { FieldsPanel } from './panels/FieldsPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
+import { ImportDialog } from './panels/ImportDialog'
 import { NewProjectDialog } from './panels/NewProjectDialog'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { Toolbar } from './panels/Toolbar'
+import type { ImportResult } from './importers/cardconjurer'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
 import type { SampleProject } from './project/samples'
 import type { Card, Project } from './project/types'
@@ -293,6 +295,16 @@ function App() {
     }
   }
 
+  // "Import…" brings in cards made with Card Conjurer (see importers/).
+  const [showImport, setShowImport] = useState(false)
+
+  function finishImport(result: ImportResult) {
+    setUploads((current) => mergeAssets(current, result.assets))
+    changeProject(() => result.project)
+    setSelectedId(null)
+    setSelectedCardId(result.project.cards[0]?.id ?? null)
+  }
+
   // ----- Keyboard shortcuts -----
 
   const [showShortcuts, setShowShortcuts] = useState(false)
@@ -393,6 +405,8 @@ function App() {
             <div className="tool-group">
               <button type="button" onClick={() => setShowNew(true)} title="Start from a blank card or a sample project">New…</button>
               <button type="button" onClick={openProject} title={withKeys('Open a saved file', 'Mod+O')}>Open…</button>
+              <button type="button" onClick={() => setShowImport(true)}
+                title="Bring in cards made with Card Conjurer">Import…</button>
               <button type="button" onClick={() => downloadProject(history.present, assetsById)}
                 title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
             </div>
@@ -403,6 +417,7 @@ function App() {
 
         {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
         {showNew && <NewProjectDialog onPick={startProject} onClose={() => setShowNew(false)} />}
+        {showImport && <ImportDialog library={uploads} onImport={finishImport} onClose={() => setShowImport(false)} />}
 
         {mode === 'assets' && (
           <AssetDesigner

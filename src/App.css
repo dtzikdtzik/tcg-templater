@@ -931,3 +931,48 @@ kbd {
   height: 180px;
   pointer-events: none;
 }
+
+/* ----- Import dialog ----- */
+
+.import-dialog {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.import-kinds {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.import-actions {
+  justify-content: flex-end;
+}
+
+.import-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.import-progress progress {
+  width: 100%;
+}
+
+.import-notes {
+  margin-top: 12px;
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.import-notes h3 {
+  margin: 0 0 4px;
+}
