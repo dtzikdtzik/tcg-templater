@@ -52,8 +52,12 @@ export function useHistory<T>(initial: () => T) {
     })
   }, [])
 
+  // Replace everything and forget the undo steps, e.g. once saved data loads.
+  const reset = useCallback((value: T) => setHistory({ past: [], present: value, future: [] }), [])
+
   return {
     present: history.present,
+    reset,
     change,
     undo,
     redo,

@@ -172,7 +172,7 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 
 ### Try this yourself
 
-1. In `src/render/exportCards.ts`, change `PRINT_DPI` to 600 and export a PNG. Check the image size.
+1. In `src/render/draw.ts` (it was in `exportCards.ts` until step 6), change `PRINT_DPI` to 600 and export a PNG. Check the image size.
 2. In `CardsView.tsx`, show the count of cards next to the “+ New card” button instead of under the table.
 3. In `exportCards.ts`, the PDF uses 3 × 3 cards. On Letter landscape (279.4 × 215.9 mm) you could fit 4 × 2. Try adding a third paper option.
 4. Harder: export a CSV, add a column called `Rarity`, and import it. You'll get a warning. Then add a *Rarity* text field to the template in Design, and import again.
@@ -210,17 +210,71 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 3. In `src/panels/PropertiesPanel.tsx`, add another font to the `FONTS` list (try `'Comic Sans MS'`).
 4. Harder: in `textLayout.ts`, add a fourth marker, `~~strike~~`. You'll need a new style in `Run` and in `MARKERS`, and a small change in `textShapes()` in `shapes.ts`.
 
-## Keyboard shortcuts
+## Step 6: The asset designer
+
+![The asset designer](asset-designer.png)
+
+### What you can do now
+
+- A third tab at the top, **Asset designer**, is where you draw your own icons, badges, banners and frames.
+- Start from a size on the left: *Icon* (10 × 10 mm), *Badge* (20 × 20 mm), *Banner* (50 × 8 mm) or *Frame* (the whole card). You can change the size later.
+- Draw with the same tools as the template designer: text, rectangles, ellipses, pictures from the library, layers, snap, undo and the keyboard shortcuts. Arrow keys nudge by 0.1 mm here, because designs are small.
+- **New shape: + Polygon.** Triangles, diamonds, hexagons, and with *Star* ticked, stars with any number of points. It works in the template designer too.
+- The background is **see-through** by default (shown as a checkerboard), so the card shows around your icon. Untick it for a solid colour.
+- **Save to asset library** turns the design into a picture in the Icons or Frames section of the library. Change the design and click **Update in asset library**: every template and card using it updates, because they point at the picture's id, which stays the same.
+- In the template designer's Assets tab, pictures you designed have a 🎨 button that takes you back to the design.
+- **Download as PNG** saves the picture as a file.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/designer/types.ts` | What a design is: a name, a size, a background and elements. |
+| `src/designer/presets.ts` | The starting sizes, and making or copying a design. |
+| `src/designer/storage.ts` | Keeps designs in the browser's IndexedDB, next to the asset library. |
+| `src/designer/useDesigns.ts` | Loads, autosaves and undoes your designs. |
+| `src/designer/AssetDesigner.tsx` | The asset designer screen. |
+| `src/designer/DesignsList.tsx` | The list of designs on the left. |
+| `src/designer/DesignSettings.tsx` | Name, size, background and export on the right. |
+| `src/render/draw.ts` | Draws elements into a picture. Moved out of `exportCards.ts` so both exports and the designer can use it. |
+
+### Ideas worth knowing
+
+**Reuse instead of rewrite.** The designer is mostly the template designer's parts (`CardCanvas`, `LayersPanel`, `PropertiesPanel`, `Toolbar`) pointed at different data. To make that work, `CardCanvas` learned to take an `area` (a size) instead of always drawing a 63 × 88 mm card, and `PropertiesPanel` got a `showFields` switch, since designs have no cards to fill in.
+
+**The design and the picture are two things.** The design is the editable recipe (shapes and settings). The saved picture is a PNG in the library, which templates use. Each picture remembers which design it came from (`designId`), and that link is how "Update in asset library" knows which picture to replace.
+
+**Pixels for small things.** At print quality (300 dpi), a 10 mm icon would only be 118 pixels wide, and blurry if you stretch it on a card. So designs are saved with at least 512 pixels on their longest side (see `sharpness()` in `AssetDesigner.tsx`).
+
+**Drawing stars with maths.** `polygonPoints()` in `render/shapes.ts` walks around a circle and places a corner every `360° ÷ corners`. For a star, every other corner is pulled inwards by *Inner size*. Then the shape is stretched to fill its box.
+
+**Portals.** The top bar belongs to `App`, but the designer's toolbar buttons need the designer's own functions. React's `createPortal` lets the designer draw its toolbar into a spot in the top bar while still being in charge of it.
+
+### Not in this step yet
+
+- Designs aren't included in **Save as file** yet. They stay in this browser; the saved pictures do travel with project files.
+- Drawing free-form lines and curves (a pen tool), gradients, and see-through (opacity) settings for shapes.
+- Saving designs as SVG, which stays sharp at any size.
+
+### Try this yourself
+
+1. In `src/designer/presets.ts`, add a preset for a 30 × 10 mm "Stat bar".
+2. In `src/editor/elements.ts`, change the new polygon's default `sides` to 6 and `star` to `false`, so new polygons start as hexagons.
+3. Design a mana symbol: a coloured circle, a white star on top, then save it and put it in your template's cost corner. Then change the circle's colour, click *Update in asset library*, and look at your cards.
+4. Harder: add an *Opacity* setting to shapes. Konva shapes take an `opacity` from 0 to 1; you'll need to add it to the types, to `shapesFor()`, and to the Properties panel.
+
+## Step 7: Keyboard shortcuts
 
 ### What you can do now
 
 - Press **?** (or the **⌨** button at the top right) to see every shortcut. The list is always up to date, because it's made from the same list that runs them.
-- **Add things** with a single letter: **T** text, **R** rectangle, **E** ellipse, **I** empty picture box.
-- **Work on the selected element:** **Tab** / **Shift+Tab** to step through elements, arrow keys to nudge (hold **Shift** for 5 mm steps), **Ctrl+C / X / V** to copy, cut and paste (each paste lands a bit further down, so copies don't stack), **Ctrl+D** to duplicate, **Delete** to delete, **Ctrl+Shift+H** to hide, **Ctrl+Shift+L** to lock.
+- Shortcuts work the same in the template designer and the asset designer. The only difference is that arrow keys nudge in smaller steps in the asset designer (0.1 mm, or 1 mm with Shift), because designs are small.
+- **Add things** with a single letter: **T** text, **R** rectangle, **E** ellipse, **P** polygon or star, **I** picture.
+- **Work on the selected element:** **Tab** / **Shift+Tab** to step through elements, arrow keys to nudge (hold **Shift** for 5 mm steps), **Ctrl+C / X / V** to copy, cut and paste (each paste lands a bit further down, so copies don't stack, and you can copy in one designer and paste in the other), **Ctrl+D** to duplicate, **Delete** to delete, **Ctrl+Shift+H** to hide, **Ctrl+Shift+L** to lock.
 - **Layers:** **Ctrl+]** brings the element forward and **Ctrl+[** sends it backward. Add **Shift** to go all the way to the front or back.
 - **Text:** **Ctrl+B / I / U** turn bold, italic and underline on or off for the whole text box. **Enter** jumps into the text box. Inside the box, select some words and press **Ctrl+B / I / U** to wrap just those words in `**`, `*` or `__`.
 - **View:** **Ctrl+=** and **Ctrl+−** zoom, **Ctrl+0** fits the card to the window, **G** shows or hides the grid and **S** turns snapping on or off.
-- **Anywhere:** **Ctrl+Z** undo, **Ctrl+Shift+Z** (or **Ctrl+Y**) redo, **Ctrl+S** save as file, **Ctrl+O** open, **Alt+1** / **Alt+2** to switch between Design and Cards.
+- **Anywhere:** **Ctrl+Z** undo, **Ctrl+Shift+Z** (or **Ctrl+Y**) redo, **Ctrl+S** save as file, **Ctrl+O** open, **Alt+1** / **Alt+2** / **Alt+3** to switch between Design, Cards and the Asset designer. (Save and Open don't apply in the asset designer, same as their buttons.)
 - Buttons show their shortcut when you hover over them.
 
 On a Mac, use **⌘ Cmd** wherever this says Ctrl, and **⌥ Option** for Alt. The app shows the Mac symbols for you.
@@ -232,9 +286,10 @@ Shortcuts pause while you type in a text box, so typing "Tree" doesn't add a tex
 | File | What it does |
 | --- | --- |
 | `src/shortcuts.ts` | Reads shortcuts written like `'Mod+Shift+Z'`, checks key presses against them, and turns them into labels like "Ctrl+Shift+Z" or "⌘⇧Z". |
+| `src/editor/editorShortcuts.ts` | The shortcuts both designers share: adding, selecting, nudging, copy and paste, layers, text and view. |
 | `src/panels/ShortcutsDialog.tsx` | The pop-up list of shortcuts. |
 
-The shortcuts themselves are listed in `src/App.tsx`, under `// ----- Keyboard shortcuts -----`.
+The app-wide ones (undo, save, switching tabs) are in `src/App.tsx`, under `// ----- Keyboard shortcuts -----`.
 
 ### Ideas worth knowing
 
@@ -244,11 +299,13 @@ The shortcuts themselves are listed in `src/App.tsx`, under `// ----- Keyboard s
 
 **`preventDefault()`.** Many shortcuts already mean something to the browser: Ctrl+S saves the web page and Ctrl+O opens a file. Calling `e.preventDefault()` tells the browser "we've handled this one". A few keys, such as Ctrl+W (close tab) and Ctrl+T (new tab), belong to the browser and can't be taken over, which is why the app doesn't use them.
 
+**One list, two designers.** `useEditorShortcuts()` doesn't know whether it's working on the card template or on a design. Each designer hands it an `Editor` object: its elements, what's selected, and functions like `changeElements` and `zoom`. That's the same trick the asset designer used to reuse `CardCanvas` and `PropertiesPanel`: write the code against a small description of what it needs, not against one particular screen.
+
 **A ref to always see the latest list.** `useShortcuts` adds one key listener when the app starts. But the list of shortcuts changes on every render (for example, `enabled` depends on what's selected). The hook keeps the newest list in a *ref* (`useRef`), a box React lets you change without redrawing anything, and the listener always reads from that box.
 
 ### Try this yourself
 
-1. In `src/App.tsx`, find the **Zoom to fit** shortcut and add a second way to press it: change `keys: ['Mod+0']` to `keys: ['Mod+0', 'F']`. Open the list with **?** and see it appear.
+1. In `src/editor/editorShortcuts.ts`, find the **Zoom to fit** shortcut and add a second way to press it: change `keys: ['Mod+0']` to `keys: ['Mod+0', 'F']`. Open the list with **?** and see it appear.
 2. Add a shortcut of your own: **H** to hide or show the selected element. Copy the "Hide / show" line, and change its keys to `['H']`.
-3. The nudge steps are 0.5 mm and 5 mm. Find `const step = e.shiftKey ? 5 : 0.5` in `nudge()` and try 1 and 10.
-4. Harder: add **Ctrl+Shift+V**, "paste in place", which puts the copy exactly on top of the original. (Hint: look at how `paste()` uses `offset`, and give `paste` a parameter.)
+3. The template designer's nudge steps are 0.5 mm and 5 mm. Find `nudgeSteps: [0.5, 5]` in `src/App.tsx` and try `[1, 10]`.
+4. Harder: add **Ctrl+Shift+V**, "paste in place", which puts the copy exactly on top of the original. (Hint: in `editorShortcuts.ts`, look at how `paste()` uses `offset`, and give `paste` a parameter.)

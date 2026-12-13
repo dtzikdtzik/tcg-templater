@@ -9,8 +9,26 @@ import type { CardElement, Template } from './types'
 // Empty space around the card, in mm, so handles near the edge stay reachable.
 const PADDING_MM = 8
 
+// The drawing area. Normally a card; the asset designer passes its own size.
+export type CanvasArea = {
+  width: number
+  height: number
+  cornerRadius: number
+  // Show the dashed print-safe area (only makes sense for cards).
+  safeArea: boolean
+}
+
+const CARD_AREA: CanvasArea = {
+  width: CARD_WIDTH_MM,
+  height: CARD_HEIGHT_MM,
+  cornerRadius: CARD_CORNER_RADIUS_MM,
+  safeArea: true,
+}
+
 type Props = {
-  template: Template
+  // An empty background ('') is see-through, shown as a checkerboard.
+  template: Pick<Template, 'background' | 'elements'>
+  area?: CanvasArea
   pixelsPerMm: number
   // A read-only canvas just shows the card: no selecting, dragging or grid.
   readOnly?: boolean
@@ -33,7 +51,8 @@ const ignore = () => {}
 // pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
 export function CardCanvas(props: Props) {
   const { template, pixelsPerMm, readOnly = false, selectedId = null, showGrid = false, gridStep = 1, snap = false } = props
-  const { onSelect = ignore, onChange = ignore, onDrop = ignore } = props
+  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = CARD_AREA } = props
+  const { width, height, cornerRadius } = area
   const stageRef = useRef<Konva.Stage>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
   const snapStep = snap ? gridStep : null
@@ -75,8 +94,8 @@ export function CardCanvas(props: Props) {
     onDrop(e.dataTransfer, { x: pointer.x / pixelsPerMm - PADDING_MM, y: pointer.y / pixelsPerMm - PADDING_MM })
   }
 
-  const stageWidthMm = CARD_WIDTH_MM + PADDING_MM * 2
-  const stageHeightMm = CARD_HEIGHT_MM + PADDING_MM * 2
+  const stageWidthMm = width + PADDING_MM * 2
+  const stageHeightMm = height + PADDING_MM * 2
 
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
@@ -94,17 +113,18 @@ export function CardCanvas(props: Props) {
             {/* Shadow and background of the card itself. */}
             <Rect
               name="card-background"
-              width={CARD_WIDTH_MM}
-              height={CARD_HEIGHT_MM}
-              cornerRadius={CARD_CORNER_RADIUS_MM}
-              fill={template.background}
+              width={width}
+              height={height}
+              cornerRadius={cornerRadius}
+              fill={template.background || '#ffffff'}
               shadowColor="black"
               shadowOpacity={0.2}
               shadowBlur={3}
               shadowOffsetY={0.5}
             />
+            {!template.background && <Checkerboard width={width} height={height} />}
             {/* Elements are clipped to the card's rounded shape, like when it's cut. */}
-            <Group clipFunc={(ctx) => roundedRectPath(ctx, CARD_WIDTH_MM, CARD_HEIGHT_MM, CARD_CORNER_RADIUS_MM)}>
+            <Group clipFunc={(ctx) => roundedRectPath(ctx, width, height, cornerRadius)}>
               {template.elements.map((el) => (
                 <ElementNode
                   key={el.id}
@@ -116,7 +136,7 @@ export function CardCanvas(props: Props) {
                 />
               ))}
             </Group>
-            {showGrid && !readOnly && <Guides gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
+            {showGrid && !readOnly && <Guides area={area} gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
           </Group>
           <Transformer
             ref={transformerRef}
@@ -146,34 +166,53 @@ function roundedRectPath(ctx: Konva.Context, w: number, h: number, r: number) {
 
 // The grid lines and the dashed print-safe area. `listening={false}` means
 // they ignore the mouse, so clicks go through to the elements underneath.
-function Guides({ gridStep, pixelsPerMm }: { gridStep: number; pixelsPerMm: number }) {
+function Guides({ area, gridStep, pixelsPerMm }: { area: CanvasArea; gridStep: number; pixelsPerMm: number }) {
+  const { width, height } = area
   const hairline = 1 / pixelsPerMm // one screen pixel, expressed in mm
   const lines = []
   // Skip the grid when lines would be closer than 4 pixels apart.
   if (gridStep * pixelsPerMm >= 4) {
-    for (let i = 1; i * gridStep < CARD_WIDTH_MM; i++) {
+    for (let i = 1; i * gridStep < width; i++) {
       const x = i * gridStep
-      lines.push(<Line key={'v' + i} points={[x, 0, x, CARD_HEIGHT_MM]} stroke={gridColor(i)} strokeWidth={hairline} />)
+      lines.push(<Line key={'v' + i} points={[x, 0, x, height]} stroke={gridColor(i)} strokeWidth={hairline} />)
     }
-    for (let i = 1; i * gridStep < CARD_HEIGHT_MM; i++) {
+    for (let i = 1; i * gridStep < height; i++) {
       const y = i * gridStep
-      lines.push(<Line key={'h' + i} points={[0, y, CARD_WIDTH_MM, y]} stroke={gridColor(i)} strokeWidth={hairline} />)
+      lines.push(<Line key={'h' + i} points={[0, y, width, y]} stroke={gridColor(i)} strokeWidth={hairline} />)
     }
   }
   return (
     <Group listening={false}>
       {lines}
-      <Rect
-        x={SAFE_MARGIN_MM}
-        y={SAFE_MARGIN_MM}
-        width={CARD_WIDTH_MM - SAFE_MARGIN_MM * 2}
-        height={CARD_HEIGHT_MM - SAFE_MARGIN_MM * 2}
-        stroke="#e0533d"
-        strokeWidth={hairline}
-        dash={[1, 1]}
-      />
+      {area.safeArea && (
+        <Rect
+          x={SAFE_MARGIN_MM}
+          y={SAFE_MARGIN_MM}
+          width={width - SAFE_MARGIN_MM * 2}
+          height={height - SAFE_MARGIN_MM * 2}
+          stroke="#e0533d"
+          strokeWidth={hairline}
+          dash={[1, 1]}
+        />
+      )}
     </Group>
   )
+}
+
+// Grey and white squares: the usual way design apps show "see-through".
+// Like the guides, it ignores the mouse and never appears in exports.
+function Checkerboard({ width, height }: { width: number; height: number }) {
+  const size = Math.max(width, height) / 16
+  const squares = []
+  for (let row = 0; row * size < height; row++) {
+    for (let col = (row % 2); col * size < width; col += 2) {
+      squares.push(
+        <Rect key={`${row}-${col}`} x={col * size} y={row * size} fill="#e4e4e4"
+          width={Math.min(size, width - col * size)} height={Math.min(size, height - row * size)} />,
+      )
+    }
+  }
+  return <Group listening={false}>{squares}</Group>
 }
 
 // Every fifth line is a little darker, like on graph paper.

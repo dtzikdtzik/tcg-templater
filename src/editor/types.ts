@@ -43,6 +43,20 @@ export type EllipseElement = BaseElement & {
   strokeWidth: number
 }
 
+// A regular polygon (triangle, hexagon...) or, with `star` on, a star with
+// that many points. It is stretched to fill its box, like the ellipse.
+export type PolygonElement = BaseElement & {
+  type: 'polygon'
+  // How many corners (or star points): 3 or more.
+  sides: number
+  star: boolean
+  // For stars: how far in the inner corners sit, from 0.1 (spiky) to 0.9 (blunt).
+  innerRatio: number
+  fill: string
+  stroke: string
+  strokeWidth: number
+}
+
 export type TextElement = BaseElement & {
   type: 'text'
   text: string
@@ -87,9 +101,9 @@ export type ImageElement = BaseElement & {
 
 export type ImageFit = 'contain' | 'cover' | 'stretch'
 
-// A "union" type: a card element is exactly one of these four kinds.
+// A "union" type: a card element is exactly one of these kinds.
 // The `type` field tells them apart.
-export type CardElement = RectElement | EllipseElement | TextElement | ImageElement
+export type CardElement = RectElement | EllipseElement | PolygonElement | TextElement | ImageElement
 
 export type ElementType = CardElement['type']
 

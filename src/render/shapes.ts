@@ -1,5 +1,5 @@
 import type Konva from 'konva'
-import type { CardElement, ImageElement, TextElement } from '../editor/types'
+import type { CardElement, ImageElement, PolygonElement, TextElement } from '../editor/types'
 import { baselineOffset, fontStyleOf, layoutText } from './textLayout'
 
 // The one place that decides how each element is drawn. It returns plain
@@ -9,6 +9,7 @@ import { baselineOffset, fontStyleOf, layoutText } from './textLayout'
 export type ShapeSpec =
   | { kind: 'rect'; attrs: Konva.RectConfig }
   | { kind: 'ellipse'; attrs: Konva.EllipseConfig }
+  | { kind: 'line'; attrs: Konva.LineConfig }
   | { kind: 'text'; attrs: Konva.TextConfig }
   | { kind: 'image'; attrs: Konva.ImageConfig }
 
@@ -40,6 +41,18 @@ export function shapesFor(el: CardElement, image: HTMLImageElement | undefined, 
           fill: el.fill,
           stroke: el.stroke,
           strokeWidth: el.strokeWidth,
+        },
+      }]
+    case 'polygon':
+      return [{
+        kind: 'line',
+        attrs: {
+          points: polygonPoints(el),
+          closed: true,
+          fill: el.fill,
+          stroke: el.stroke,
+          strokeWidth: el.strokeWidth,
+          lineJoin: 'round',
         },
       }]
     case 'text':
@@ -131,4 +144,28 @@ function textShapes(el: TextElement): ShapeSpec[] {
     }
   }
   return shapes
+}
+
+// The corners of a polygon or star, as a flat list [x1, y1, x2, y2, ...].
+// We walk around a circle placing corners at equal angles (for a star, every
+// other corner is pulled inwards), then stretch the result to fill the box.
+export function polygonPoints(el: Pick<PolygonElement, 'sides' | 'star' | 'innerRatio' | 'width' | 'height'>) {
+  const sides = Math.max(3, Math.round(el.sides))
+  const corners = el.star ? sides * 2 : sides
+  const raw: [number, number][] = []
+  for (let i = 0; i < corners; i++) {
+    // Start at the top (-90°) so shapes point upwards.
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / corners
+    const radius = el.star && i % 2 === 1 ? el.innerRatio : 1
+    raw.push([Math.cos(angle) * radius, Math.sin(angle) * radius])
+  }
+  // A triangle doesn't reach the bottom of its circle, so measure the shape's
+  // real edges and stretch those to the box edges instead.
+  const xs = raw.map(([x]) => x)
+  const ys = raw.map(([, y]) => y)
+  const minX = Math.min(...xs)
+  const minY = Math.min(...ys)
+  const spanX = Math.max(...xs) - minX || 1
+  const spanY = Math.max(...ys) - minY || 1
+  return raw.flatMap(([x, y]) => [((x - minX) / spanX) * el.width, ((y - minY) / spanY) * el.height])
 }

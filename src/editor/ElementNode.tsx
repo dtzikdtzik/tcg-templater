@@ -1,5 +1,5 @@
 import type Konva from 'konva'
-import { Ellipse, Group, Image, Rect, Text } from 'react-konva'
+import { Ellipse, Group, Image, Line, Rect, Text } from 'react-konva'
 import { useAsset } from '../library/AssetsContext'
 import { shapesFor } from '../render/shapes'
 import { snapTo } from './snap'
@@ -94,6 +94,8 @@ function Shapes({ element: el }: { element: CardElement }) {
         return <Rect key={i} {...spec.attrs} />
       case 'ellipse':
         return <Ellipse key={i} {...spec.attrs} />
+      case 'line':
+        return <Line key={i} {...spec.attrs} />
       case 'text':
         return <Text key={i} {...spec.attrs} />
       case 'image':

@@ -500,7 +500,7 @@ button.danger {
 
 .mode-tabs {
   margin: 0;
-  min-width: 170px;
+  min-width: 300px;
 }
 
 /* ----- Cards mode ----- */
@@ -656,6 +656,106 @@ button.danger {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 8px;
+}
+
+/* ----- Asset designer ----- */
+
+/* The designer's toolbar is drawn into this spot in the top bar. */
+.toolbar-slot {
+  display: flex;
+  flex: 1;
+}
+
+.designer-empty {
+  max-width: 420px;
+  margin: auto;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.designer-empty h2 {
+  color: var(--text);
+}
+
+.preset-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.preset-buttons button {
+  text-align: left;
+}
+
+.design-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.design-list li {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.design-list li.selected {
+  background: var(--accent-soft);
+}
+
+.design-list li:hover .layer-actions,
+.design-list li.selected .layer-actions {
+  opacity: 1;
+}
+
+.design-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+/* A small checkerboard behind each thumbnail, so see-through parts show. */
+.design-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: repeating-conic-gradient(#e4e4e4 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+}
+
+.design-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.design-save {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.design-save button {
+  width: 100%;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #2569c2;
 }
 
 /* ----- Keyboard shortcuts list ----- */
