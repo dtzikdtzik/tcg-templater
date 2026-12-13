@@ -18,9 +18,9 @@ function simplify(name: string) {
   return name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 }
 
-// When two assets have the same name, icons win over uploads, and uploads
-// win over frames.
-const CATEGORY_ORDER = ['icons', 'uploads', 'frames']
+// When two assets have the same name, icons win over uploads, uploads win
+// over frames, and frames over sample art.
+const CATEGORY_ORDER = ['icons', 'uploads', 'frames', 'art']
 
 // Building the lookup tables takes a moment, and the same library is used
 // for every text box, so each library gets its finder built only once.

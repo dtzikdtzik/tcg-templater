@@ -129,6 +129,9 @@ export type Template = {
   version: number
   name: string
   background: string
+  // Landscape cards are 88 mm wide and 63 mm tall. Added later, so it may be
+  // missing: missing means portrait.
+  landscape?: boolean
   // Drawing order: the first element is at the bottom, the last on top.
   elements: CardElement[]
 }

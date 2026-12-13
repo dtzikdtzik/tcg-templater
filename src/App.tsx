@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ACTUAL_SIZE_PX_PER_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM } from './editor/card'
+import { ACTUAL_SIZE_PX_PER_MM, cardSize } from './editor/card'
 import { CardCanvas } from './editor/CardCanvas'
 import {
-  blankTemplate,
   createElement,
   createImageElement,
   duplicateElement,
@@ -24,9 +23,11 @@ import { AssetsPanel } from './panels/AssetsPanel'
 import { FieldsPanel } from './panels/FieldsPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
+import { NewProjectDialog } from './panels/NewProjectDialog'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { Toolbar } from './panels/Toolbar'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
+import type { SampleProject } from './project/samples'
 import type { Card, Project } from './project/types'
 import { isTyping, type Shortcut, useShortcuts, withKeys } from './shortcuts'
 import './App.css'
@@ -128,7 +129,7 @@ function App() {
   function addElement(type: ElementType) {
     // Images start as an empty picture box showing their name. Choose (or
     // upload) the picture later in Properties, or leave it empty for now.
-    const el = createElement(type, template.elements)
+    const el = createElement(type, template.elements, cardSize(template))
     change((t) => ({ ...t, elements: [...t.elements, el] }))
     setSelectedId(el.id)
   }
@@ -147,12 +148,15 @@ function App() {
   }
 
   // Places a library picture on the card, keeping its shape. Frames and
-  // backgrounds fill the whole card; anything else starts at 20 mm.
+  // backgrounds fill the whole card, sample art starts at 50 mm wide, and
+  // anything else at 20 mm.
   async function addAssetToCard(asset: Asset, at?: { x: number; y: number }) {
     const size = await measureImage(asset.src)
+    const card = cardSize(template)
     const isFrame = asset.category === 'frames'
-    const max = isFrame ? { width: CARD_WIDTH_MM, height: CARD_HEIGHT_MM } : { width: 20, height: 20 }
-    const el = createImageElement(template.elements, asset, size, max, isFrame ? undefined : at)
+    const max = isFrame ? card : asset.category === 'art' ? { width: 50, height: 50 } : { width: 20, height: 20 }
+    const centre = { x: card.width / 2, y: card.height / 2 }
+    const el = createImageElement(template.elements, asset, size, max, isFrame ? centre : (at ?? centre))
     change((t) => ({ ...t, elements: [...t.elements, el] }))
     setSelectedId(el.id)
   }
@@ -254,7 +258,8 @@ function App() {
       const box = workspaceRef.current?.getBoundingClientRect()
       if (!box) return
       // The canvas adds 8 mm of padding on each side of the card.
-      const fit = Math.min(box.width / (CARD_WIDTH_MM + 16), box.height / (CARD_HEIGHT_MM + 16))
+      const card = cardSize(template)
+      const fit = Math.min(box.width / (card.width + 16), box.height / (card.height + 16))
       setPixelsPerMm(clamp(Math.floor(fit * 10) / 10, MIN_ZOOM, MAX_ZOOM))
     } else {
       setPixelsPerMm((z) => clamp(direction === 'in' ? z * 1.25 : z / 1.25, MIN_ZOOM, MAX_ZOOM))
@@ -263,11 +268,15 @@ function App() {
 
   // ----- Files -----
 
-  function newProject() {
-    if (!confirm('Start a new, empty template with no cards? (You can undo this.)')) return
-    changeProject(() => ({ template: blankTemplate(), cards: [] }))
+  // "New" opens a dialog to pick a blank card or a sample project.
+  const [showNew, setShowNew] = useState(false)
+
+  function startProject(sample: SampleProject) {
+    const project = sample.create()
+    changeProject(() => project)
     setSelectedId(null)
-    setSelectedCardId(null)
+    setSelectedCardId(project.cards[0]?.id ?? null)
+    setShowNew(false)
   }
 
   async function openProject() {
@@ -382,7 +391,7 @@ function App() {
           {/* These work on the card project, so they're hidden in the asset designer. */}
           {mode !== 'assets' && (
             <div className="tool-group">
-              <button type="button" onClick={newProject}>New</button>
+              <button type="button" onClick={() => setShowNew(true)} title="Start from a blank card or a sample project">New…</button>
               <button type="button" onClick={openProject} title={withKeys('Open a saved file', 'Mod+O')}>Open…</button>
               <button type="button" onClick={() => downloadProject(history.present, assetsById)}
                 title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
@@ -393,6 +402,7 @@ function App() {
         </header>
 
         {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
+        {showNew && <NewProjectDialog onPick={startProject} onClose={() => setShowNew(false)} />}
 
         {mode === 'assets' && (
           <AssetDesigner

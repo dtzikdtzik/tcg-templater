@@ -878,3 +878,56 @@ kbd {
   border-color: var(--accent);
   color: #fff;
 }
+
+/* Style headings inside an asset library section ("Gilded Arcana"...). */
+.asset-group h4 {
+  margin: 6px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #777);
+}
+
+/* ----- New project dialog ----- */
+
+.new-project-dialog {
+  width: min(920px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.new-project-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.sample-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  text-align: center;
+}
+
+/* The preview canvas only shows the card; clicks go to the tile. */
+.sample-preview {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 180px;
+  pointer-events: none;
+}

@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { AssetsContext } from '../library/AssetsContext'
 import type { Asset, AssetCategory } from '../library/types'
 import { iconToken } from '../render/icons'
-import { AssetGrid } from './AssetGrid'
+import { GroupedAssetGrid } from './AssetGrid'
 
 type Props = {
   // Called with what to type, like "{Flame}".
@@ -70,7 +70,7 @@ export function IconPicker({ onInsert, disabled }: Props) {
             return (
               <section key={category}>
                 <h3>{title}</h3>
-                <AssetGrid assets={inSection} onPick={pick} />
+                <GroupedAssetGrid assets={inSection} onPick={pick} />
               </section>
             )
           })}
