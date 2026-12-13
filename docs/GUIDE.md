@@ -420,3 +420,15 @@ This is meant for quick drafts and small fixes. For detailed art, a real drawing
 2. Start from the Neon Circuit sample, open the Cards tab, and add a card. Write `{Energy}{Energy}` in its rules.
 3. In `src/project/samples.ts`, add a fifth card to the Storybook sample. Then pick it from **New…**.
 4. Harder: make your own style folder (say `samples/icons/pixel/`) and give it a nice name in `STYLES` in `src/library/builtins.ts`.
+
+### Round two: five more styles
+
+Five more styles joined the library and the **New…** picker: **Gazette** (a 1930s newspaper front page), **Comic** (classic superheroes), **Cozy Anime**, **Cartoon** and **Minimalist** (with a light and a dark frame). Each has six icons, a frame, a piece of sample art and a sample project.
+
+A few tricks worth spotting in `src/project/samples.ts`:
+
+- **Two columns of text** (Gazette) are just two text fields side by side.
+- **A tilted title** (Comic) is a text element with a small `rotation`.
+- **Text on notebook lines** (Cozy Anime): the rules text's `lineHeight` is picked so each line lands on a printed line of the frame.
+
+Try this: start from the Minimalist sample, then swap its frame for *Dark Frame* from the library. Which text colours do you need to change so it stays readable?

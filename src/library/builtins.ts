@@ -18,6 +18,11 @@ const STYLES: Record<string, string> = {
   neon: 'Neon Circuit',
   ink: 'Ink & Woodcut',
   storybook: 'Storybook Pastel',
+  gazette: 'Gazette',
+  comic: 'Comic',
+  anime: 'Cozy Anime',
+  cartoon: 'Cartoon',
+  minimal: 'Minimalist',
 }
 
 // The order groups are listed in: Basic first, then the styles above.
