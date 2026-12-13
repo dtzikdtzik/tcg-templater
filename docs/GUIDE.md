@@ -309,3 +309,43 @@ The app-wide ones (undo, save, switching tabs) are in `src/App.tsx`, under `// -
 2. Add a shortcut of your own: **H** to hide or show the selected element. Copy the "Hide / show" line, and change its keys to `['H']`.
 3. The template designer's nudge steps are 0.5 mm and 5 mm. Find `nudgeSteps: [0.5, 5]` in `src/App.tsx` and try `[1, 10]`.
 4. Harder: add **Ctrl+Shift+V**, "paste in place", which puts the copy exactly on top of the original. (Hint: in `editorShortcuts.ts`, look at how `paste()` uses `offset`, and give `paste` a parameter.)
+
+## Step 8: Icons inside text
+
+![A rules text with flame, bolt and coin icons, and the icon picker open](inline-icons.png)
+
+### What you can do now
+
+- **Write a picture into text** by putting its name in curly brackets: `{Flame}{Flame}, {Bolt}: Deal 2 damage.` Any picture in the asset library works, built-in or your own, including ones you drew in the asset designer. The icon is as tall as the letters and sits in the line like a word, so it wraps along with the text.
+- Names are forgiving: capitals, spaces and dashes don't matter, so `{Cost Badge}`, `{cost-badge}` and `{costbadge}` are all the same picture.
+- **The ◆ Insert icon button** (under the text box in Properties, and above the table in Cards) opens a small window of pictures. Click one and its `{name}` is written where your cursor is. In Cards, click into a text cell first, so the app knows where to write.
+- **Short codes:** hover over one of your own pictures in the asset library and click **#** to give it a short code, like `R`. Then `{R}` works too, which keeps rules text short. The code shows next to the name on the tile. (Built-in samples can't have codes, but you can use their names.)
+- It works everywhere text does: per-card values in the Cards table, CSV files, the preview, and all exports. Saved project files now also bring along the pictures used as icons.
+- Brackets that don't match any picture stay as ordinary text, so `{nope}` just shows `{nope}`. To show a real bracket in front of a name, type `\{Coin}`.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/render/icons.ts` | Finds the asset for a `{name}`, and works out which pictures a text needs. |
+| `src/panels/IconPicker.tsx` | The ◆ Insert icon button and its window of pictures. |
+| `src/panels/insertAtCursor.ts` | Writes text into a text box where the cursor is. |
+
+### Ideas worth knowing
+
+**One more kind of piece.** In Step 5, `parseInline()` turned text into *runs*: pieces of text with one style. An icon is now just another run, with an `icon` field holding the asset's id. The line-filling code in `layoutText()` barely had to change: it already placed pieces one after another, and now some of those pieces are 1 em wide pictures instead of words. `shapes.ts` then draws an image for those runs instead of letters. Giving the layout code a general idea (a "piece") instead of a specific one (a "word") is what made this small.
+
+**Passing a function in.** `parseInline()` doesn't know about the asset library, and it shouldn't have to. Instead, it accepts an optional `findIcon` function: "give me a name, I'll give you an asset id, or nothing". `icons.ts` builds that function from the library. This keeps the text code simple, and it's why the same parser can still run without any library at all (for card titles, for example).
+
+**Words made of several pieces.** Before, a line could break between any two pieces. That was fine for words, but `{Coin}.` would sometimes leave the full stop alone at the start of the next line. Now lines only break at spaces, and `wordWidth()` measures the whole "word" (icon, full stop and all) before deciding whether it fits.
+
+**Loading pictures once.** The editor has to wait for each picture to load before it can draw it. `useImages()` in `src/editor/useImage.ts` keeps one shared `Map` of finished pictures, so an icon used fifty times across your cards is only loaded once. It stores the loaded pictures *outside* any component, which is why it survives when components are redrawn.
+
+**Remembering a value without redrawing.** In the Cards view, "Insert icon" needs to know which text cell you were last typing in. That's kept in a *ref* (`useRef`), the same box from Step 7: changing it doesn't redraw the screen, which we don't need here.
+
+### Try this yourself
+
+1. In the starter card, type `{Heart}{Heart}{Heart}` into the rules text. Then make the text box narrower and watch the hearts wrap.
+2. Icons are as tall as the font size. In `src/render/textLayout.ts`, change `ICON_SCALE = 1` to `1.3` and see them grow.
+3. Upload or draw a small symbol, give it the short code `T` with the **#** button, and write `{T}: Draw a card.`
+4. Harder: icons are drawn centred on the middle of the capital letters. In `textShapes()` in `src/render/shapes.ts`, find `iconTop` and change it so the bottom of each icon sits exactly on the baseline instead. (Hint: `baseline` is where the bottom of the letters is, measured from the top of the line.)

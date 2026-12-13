@@ -133,7 +133,7 @@ export function starterTemplate(): Template {
       { ...base, ...text, id: newId(), type: 'text', name: 'Type line', x: 7, y: 55, width: 49, height: 4,
         text: 'Creature — Type', fontSize: 7, align: 'left', field: { name: 'Type', kind: 'text' } },
       { ...base, ...text, id: newId(), type: 'text', name: 'Rules text', x: 7, y: 62, width: 49, height: 14, lineHeight: 1.15,
-        text: '**Swift.** When this enters play, draw a card.\n*A spark is all it takes.*', fontSize: 7, align: 'left',
+        text: '**Swift.** When this enters play, pay {Coin} to draw a card.\n*A spark is all it takes.*', fontSize: 7, align: 'left',
         field: { name: 'Rules', kind: 'text' } },
       { ...base, id: newId(), type: 'image', name: 'Attack icon', x: 37, y: 78, width: 5, height: 5,
         assetId: 'builtin:icons/sword', fit: 'contain' },

@@ -182,6 +182,15 @@ function App() {
     if (name) setUploads((current) => current.map((a) => (a.id === asset.id ? { ...a, name } : a)))
   }
 
+  // A short code lets you write the picture into text as {code}, like {R}.
+  function setAssetCode(asset: Asset) {
+    const answer = prompt('Short code for writing this picture into text. For example, R lets you type {R}.\n'
+      + 'Leave empty for none.', asset.code ?? '')
+    if (answer === null) return
+    const code = answer.replace(/[{}\s]/g, '')
+    setUploads((current) => current.map((a) => (a.id === asset.id ? { ...a, code: code || undefined } : a)))
+  }
+
   function deleteAsset(asset: Asset) {
     const onTemplate = template.elements.filter((el) => el.type === 'image' && el.assetId === asset.id).length
     const onCards = cards.filter((c) => Object.values(c.values).includes(asset.id)).length
@@ -441,6 +450,7 @@ function App() {
                   onRename={renameAsset}
                   onDelete={deleteAsset}
                   onEditDesign={editDesign}
+                  onSetCode={setAssetCode}
                 />
               )}
               {leftTab === 'fields' && (

@@ -7,8 +7,14 @@ import type { TextElement } from '../editor/types'
 // rectangles, which stay accurate at any size (Konva rounds them to whole
 // units, and our units are millimetres, so they came out wrong).
 
-// A piece of text that shares one style.
-export type Run = { text: string; bold: boolean; italic: boolean; underline: boolean }
+// A piece of text that shares one style. When `icon` is set, the piece is a
+// picture from the asset library (its asset id) instead of letters, and
+// `text` keeps what was typed, like "{Flame}".
+export type Run = { text: string; bold: boolean; italic: boolean; underline: boolean; icon?: string }
+
+// Looks up the asset for the name inside {curly brackets}, or undefined if
+// there's none. See render/icons.ts.
+export type IconFinder = (name: string) => string | undefined
 
 // One piece of laid-out text: where it goes and how it looks.
 export type PlacedRun = Run & { x: number; y: number; width: number }
@@ -20,6 +26,11 @@ export type TextLayout = {
   // True when some lines didn't fit in the box and were left out.
   overflow: boolean
 }
+
+// How big an icon in the text is, compared with the font size, and the small
+// gap on each side of it.
+export const ICON_SCALE = 1
+const ICON_GAP = 0.06
 
 // ----- Inline formatting: **bold**, *italic*, __underline__ -----
 
@@ -33,7 +44,10 @@ const MARKERS = [
 // "Gains **Flying**." becomes [Gains ][Flying (bold)][.]
 // A marker with no partner later on is kept as an ordinary character, and a
 // backslash in front of one (\*) always shows it as-is.
-export function parseInline(text: string): Run[] {
+//
+// With `findIcon`, a name in curly brackets that matches an asset, like
+// {Flame}, becomes an icon run. Brackets that match nothing stay as text.
+export function parseInline(text: string, findIcon?: IconFinder): Run[] {
   const runs: Run[] = []
   const style = { bold: false, italic: false, underline: false }
   let current = ''
@@ -43,10 +57,21 @@ export function parseInline(text: string): Run[] {
   }
 
   for (let i = 0; i < text.length; ) {
-    if (text[i] === '\\' && MARKERS.some((m) => text.startsWith(m.mark[0], i + 1))) {
+    if (text[i] === '\\' && (text[i + 1] === '{' || MARKERS.some((m) => text.startsWith(m.mark[0], i + 1)))) {
       current += text[i + 1]
       i += 2
       continue
+    }
+    if (text[i] === '{' && findIcon) {
+      const close = text.indexOf('}', i)
+      const name = close === -1 ? '' : text.slice(i + 1, close)
+      const icon = name && !/[{\n]/.test(name) ? findIcon(name) : undefined
+      if (icon) {
+        flush()
+        runs.push({ text: `{${name}}`, ...style, icon })
+        i = close + 1
+        continue
+      }
     }
     const marker = MARKERS.find((m) => text.startsWith(m.mark, i))
     // Turn a style on only if a closing marker follows; always allow turning it off.
@@ -87,6 +112,7 @@ export function fontStyleOf(run: { bold: boolean; italic: boolean }) {
 }
 
 function measure(text: string, run: Run, el: TextElement, fontSize: number) {
+  if (run.icon) return fontSize * (ICON_SCALE + 2 * ICON_GAP)
   context ??= document.createElement('canvas').getContext('2d')
   if (!context) return text.length * fontSize * 0.5
   context.font = `${fontStyleOf(run)} normal ${fontSize}px ${quoteFamily(el.fontFamily)}`
@@ -97,12 +123,12 @@ function measure(text: string, run: Run, el: TextElement, fontSize: number) {
 
 type Piece = Run & { width: number }
 
-export function layoutText(el: TextElement): TextLayout {
+export function layoutText(el: TextElement, findIcon?: IconFinder): TextLayout {
   const fontSize = el.fontSize * PT_TO_MM
   const lineHeight = fontSize * (el.lineHeight ?? 1)
   const text = el.uppercase ? el.text.toUpperCase() : el.text
   // The element-wide Bold/Italic/Underline buttons apply on top of the markers.
-  const runs = parseInline(text).map((r) => ({
+  const runs = parseInline(text, findIcon).map((r) => ({
     ...r,
     bold: r.bold || el.bold,
     italic: r.italic || el.italic,
@@ -112,6 +138,10 @@ export function layoutText(el: TextElement): TextLayout {
   // Break runs into words, spaces and line breaks, each keeping its style.
   const pieces: (Piece | 'newline')[] = []
   for (const run of runs) {
+    if (run.icon) {
+      pieces.push({ ...run, width: measure('', run, el, fontSize) })
+      continue
+    }
     for (const part of run.text.split(/(\n| +)/)) {
       if (part === '\n') pieces.push('newline')
       else if (part) pieces.push({ ...run, text: part, width: measure(part, run, el, fontSize) })
@@ -129,21 +159,29 @@ export function layoutText(el: TextElement): TextLayout {
     lineWidth = 0
     wrapped = isWrap
   }
-  for (const piece of pieces) {
+  pieces.forEach((piece, index) => {
     if (piece === 'newline') {
       newLine(false)
-      continue
+      return
     }
     const line = lines[lines.length - 1]
     const isSpace = piece.text.trim() === ''
-    if (isSpace && line.length === 0 && wrapped) continue // no spaces at the start of a wrapped line
-    if (!isSpace && line.length > 0 && lineWidth + piece.width > el.width) newLine(true)
+    if (isSpace && line.length === 0 && wrapped) return // no spaces at the start of a wrapped line
+    // A word can be made of several pieces, like "{Flame}." or "**Fly**ing".
+    // Lines only break at spaces, so the whole word moves down together.
+    const startsWord = line.length === 0 || line[line.length - 1].text.trim() === ''
+    if (!isSpace && line.length > 0) {
+      const wordTooLong = startsWord ? lineWidth + wordWidth(pieces, index) > el.width
+        // A word longer than the whole line has to be broken somewhere.
+        : lineWidth + piece.width > el.width && line.every((p) => p.text.trim() !== '')
+      if (wordTooLong) newLine(true)
+    }
     splitLongWord(piece, el, fontSize).forEach((part, i) => {
       if (i > 0) newLine(true)
       lines[lines.length - 1].push(part)
       lineWidth += part.width
     })
-  }
+  })
 
   // Like Konva: drop lines that don't fit in the box (but always keep one).
   const fitting = Math.max(1, Math.floor((el.height + 0.001) / lineHeight))
@@ -177,13 +215,27 @@ export function layoutText(el: TextElement): TextLayout {
   return { runs: placed, lineHeight, fontSize, overflow }
 }
 
+// The width of the word that starts at pieces[index]: that piece and every
+// piece after it up to the next space or line break.
+function wordWidth(pieces: (Piece | 'newline')[], index: number) {
+  let width = 0
+  for (let i = index; i < pieces.length; i++) {
+    const piece = pieces[i]
+    if (piece === 'newline' || piece.text.trim() === '') break
+    width += piece.width
+  }
+  return width
+}
+
 function sameStyle(a: Run, b: Run) {
+  // Icons are never joined with anything: each one is drawn on its own.
+  if (a.icon || b.icon) return false
   return a.bold === b.bold && a.italic === b.italic && a.underline === b.underline
 }
 
 // A word wider than the whole box is broken between letters, as Konva does.
 function splitLongWord(piece: Piece, el: TextElement, fontSize: number): Piece[] {
-  if (piece.width <= el.width || piece.text.trim() === '') return [piece]
+  if (piece.width <= el.width || piece.text.trim() === '' || piece.icon) return [piece]
   const parts: Piece[] = []
   let current = ''
   for (const char of piece.text) {

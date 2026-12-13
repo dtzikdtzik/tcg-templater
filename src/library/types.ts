@@ -13,4 +13,7 @@ export type Asset = {
   // Set when the picture was drawn in the asset designer: which design it
   // came from, so you can open it there again and change it.
   designId?: string
+  // An optional short code for writing this picture into text, like {R}.
+  // See render/icons.ts.
+  code?: string
 }

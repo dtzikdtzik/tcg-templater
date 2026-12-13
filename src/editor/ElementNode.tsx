@@ -1,10 +1,12 @@
 import type Konva from 'konva'
+import { useContext } from 'react'
 import { Ellipse, Group, Image, Line, Rect, Text } from 'react-konva'
-import { useAsset } from '../library/AssetsContext'
+import { AssetsContext } from '../library/AssetsContext'
+import { assetIdsFor } from '../render/icons'
 import { shapesFor } from '../render/shapes'
 import { snapTo } from './snap'
 import type { CardElement } from './types'
-import { useImage } from './useImage'
+import { useImages } from './useImage'
 
 type Props = {
   element: CardElement
@@ -86,9 +88,14 @@ function round(value: number) {
 
 // Turns the shape descriptions from render/shapes.ts into react-konva components.
 function Shapes({ element: el }: { element: CardElement }) {
-  const asset = useAsset(el.type === 'image' ? el.assetId : '')
-  const image = useImage(asset?.src ?? '')
-  return shapesFor(el, image, true).map((spec, i) => {
+  const assets = useContext(AssetsContext)
+  // The pictures this element needs: its own picture, or the icons in its text.
+  const needed = assetIdsFor(el, assets).flatMap((id) => {
+    const asset = assets.get(id)
+    return asset ? [{ id, src: asset.src }] : []
+  })
+  const images = useImages(needed)
+  return shapesFor(el, { assets, images }, true).map((spec, i) => {
     switch (spec.kind) {
       case 'rect':
         return <Rect key={i} {...spec.attrs} />
