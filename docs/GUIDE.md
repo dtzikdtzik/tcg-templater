@@ -209,3 +209,46 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 2. In `src/render/shapes.ts`, find `shadowOpacity: 0.6` and try `1`. Then try a bigger `shadowBlur`.
 3. In `src/panels/PropertiesPanel.tsx`, add another font to the `FONTS` list (try `'Comic Sans MS'`).
 4. Harder: in `textLayout.ts`, add a fourth marker, `~~strike~~`. You'll need a new style in `Run` and in `MARKERS`, and a small change in `textShapes()` in `shapes.ts`.
+
+## Keyboard shortcuts
+
+### What you can do now
+
+- Press **?** (or the **⌨** button at the top right) to see every shortcut. The list is always up to date, because it's made from the same list that runs them.
+- **Add things** with a single letter: **T** text, **R** rectangle, **E** ellipse, **I** empty picture box.
+- **Work on the selected element:** **Tab** / **Shift+Tab** to step through elements, arrow keys to nudge (hold **Shift** for 5 mm steps), **Ctrl+C / X / V** to copy, cut and paste (each paste lands a bit further down, so copies don't stack), **Ctrl+D** to duplicate, **Delete** to delete, **Ctrl+Shift+H** to hide, **Ctrl+Shift+L** to lock.
+- **Layers:** **Ctrl+]** brings the element forward and **Ctrl+[** sends it backward. Add **Shift** to go all the way to the front or back.
+- **Text:** **Ctrl+B / I / U** turn bold, italic and underline on or off for the whole text box. **Enter** jumps into the text box. Inside the box, select some words and press **Ctrl+B / I / U** to wrap just those words in `**`, `*` or `__`.
+- **View:** **Ctrl+=** and **Ctrl+−** zoom, **Ctrl+0** fits the card to the window, **G** shows or hides the grid and **S** turns snapping on or off.
+- **Anywhere:** **Ctrl+Z** undo, **Ctrl+Shift+Z** (or **Ctrl+Y**) redo, **Ctrl+S** save as file, **Ctrl+O** open, **Alt+1** / **Alt+2** to switch between Design and Cards.
+- Buttons show their shortcut when you hover over them.
+
+On a Mac, use **⌘ Cmd** wherever this says Ctrl, and **⌥ Option** for Alt. The app shows the Mac symbols for you.
+
+Shortcuts pause while you type in a text box, so typing "Tree" doesn't add a text, a rectangle and two ellipses. Press **Esc** to leave the box, and they work again.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/shortcuts.ts` | Reads shortcuts written like `'Mod+Shift+Z'`, checks key presses against them, and turns them into labels like "Ctrl+Shift+Z" or "⌘⇧Z". |
+| `src/panels/ShortcutsDialog.tsx` | The pop-up list of shortcuts. |
+
+The shortcuts themselves are listed in `src/App.tsx`, under `// ----- Keyboard shortcuts -----`.
+
+### Ideas worth knowing
+
+**Describe it once, use it twice.** Each shortcut is a small object: which keys, what it's called, which heading it goes under, and a `run` function. The key listener and the pop-up list both read the same array. Before this, the shortcuts were a long chain of `if`s, and the button tooltips were typed by hand, so the two could easily drift apart. Keeping information in one place is often called a *single source of truth*.
+
+**`e.key` versus `e.code`.** When you press a key, the browser tells you two things: `e.key` is the character it types (`'z'`, `'?'`), and `e.code` is the physical key (`'KeyZ'`, `'Digit1'`). Letters use `e.key`, so Ctrl+Z follows your keyboard layout. Digits and brackets use `e.code`, because holding Shift or Alt changes what they type (on a Mac, Alt+1 types `¡`).
+
+**`preventDefault()`.** Many shortcuts already mean something to the browser: Ctrl+S saves the web page and Ctrl+O opens a file. Calling `e.preventDefault()` tells the browser "we've handled this one". A few keys, such as Ctrl+W (close tab) and Ctrl+T (new tab), belong to the browser and can't be taken over, which is why the app doesn't use them.
+
+**A ref to always see the latest list.** `useShortcuts` adds one key listener when the app starts. But the list of shortcuts changes on every render (for example, `enabled` depends on what's selected). The hook keeps the newest list in a *ref* (`useRef`), a box React lets you change without redrawing anything, and the listener always reads from that box.
+
+### Try this yourself
+
+1. In `src/App.tsx`, find the **Zoom to fit** shortcut and add a second way to press it: change `keys: ['Mod+0']` to `keys: ['Mod+0', 'F']`. Open the list with **?** and see it appear.
+2. Add a shortcut of your own: **H** to hide or show the selected element. Copy the "Hide / show" line, and change its keys to `['H']`.
+3. The nudge steps are 0.5 mm and 5 mm. Find `const step = e.shiftKey ? 5 : 0.5` in `nudge()` and try 1 and 10.
+4. Harder: add **Ctrl+Shift+D** to *deselect and duplicate the whole template's last element*. (Hint: you'll need `template.elements[template.elements.length - 1]` and `duplicateElement`.)

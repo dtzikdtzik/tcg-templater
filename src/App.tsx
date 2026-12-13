@@ -6,6 +6,7 @@ import {
   createElement,
   createImageElement,
   duplicateElement,
+  newId,
   starterTemplate,
 } from './editor/elements'
 import { useHistory } from './editor/history'
@@ -21,9 +22,11 @@ import { AssetsPanel } from './panels/AssetsPanel'
 import { FieldsPanel } from './panels/FieldsPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
+import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { Toolbar } from './panels/Toolbar'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
 import type { Card, Project } from './project/types'
+import { isTyping, useShortcuts, withKeys, type Shortcut } from './shortcuts'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
@@ -250,44 +253,147 @@ function App() {
     }
   }
 
+  // ----- Copy and paste -----
+
+  // Copied elements are kept inside the app (not on your computer's
+  // clipboard). `offset` is how far the next paste lands from the original,
+  // so pasting several times fans the copies out instead of stacking them.
+  const [clipboard, setClipboard] = useState<{ element: CardElement; offset: number } | null>(null)
+
+  function copySelected() {
+    if (selected) setClipboard({ element: selected, offset: 2 })
+  }
+
+  function cutSelected() {
+    if (!selected) return
+    // After a cut, the first paste puts it back exactly where it was.
+    setClipboard({ element: selected, offset: 0 })
+    deleteSelected()
+  }
+
+  function paste() {
+    if (!clipboard) return
+    const { element, offset } = clipboard
+    const copy = { ...element, id: newId(), x: round(element.x + offset), y: round(element.y + offset) }
+    setClipboard({ element, offset: offset + 2 })
+    change((t) => ({ ...t, elements: [...t.elements, copy] }))
+    setSelectedId(copy.id)
+  }
+
   // ----- Keyboard shortcuts -----
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      // Don't steal keys while the user is typing in a text box.
-      const target = e.target as HTMLElement
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+  const [showShortcuts, setShowShortcuts] = useState(false)
 
-      const mod = e.ctrlKey || e.metaKey // Ctrl on Windows/Linux, Cmd on Mac
-      const key = e.key.toLowerCase()
-      if (mod && key === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) history.redo()
-        else history.undo()
-      } else if (mod && key === 'y') {
-        e.preventDefault()
-        history.redo()
-      } else if (mode !== 'design') {
-        // The shortcuts below only make sense while designing.
-      } else if (mod && key === 'd') {
-        e.preventDefault()
-        duplicateSelected()
-      } else if (key === 'delete' || key === 'backspace') {
-        deleteSelected()
-      } else if (key === 'escape') {
-        setSelectedId(null)
-      } else if (selected && !selected.locked && key.startsWith('arrow')) {
-        // Arrow keys nudge by 0.5 mm, or by 5 mm with Shift held.
-        e.preventDefault()
-        const step = e.shiftKey ? 5 : 0.5
-        const dx = key === 'arrowleft' ? -step : key === 'arrowright' ? step : 0
-        const dy = key === 'arrowup' ? -step : key === 'arrowdown' ? step : 0
-        updateElement(selected.id, { x: round(selected.x + dx), y: round(selected.y + dy) }, 'nudge')
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [history, mode, selected, deleteSelected, duplicateSelected, updateElement])
+  // Moves the selection to the next (or previous) element in the Layers list.
+  function selectNext(step: 1 | -1) {
+    const topFirst = [...template.elements].reverse()
+    if (topFirst.length === 0) return
+    const index = topFirst.findIndex((el) => el.id === selectedId)
+    const next = index === -1 ? (step === 1 ? 0 : topFirst.length - 1) : (index + step + topFirst.length) % topFirst.length
+    setSelectedId(topFirst[next].id)
+  }
+
+  function moveLayerToEnd(id: string, end: 'front' | 'back') {
+    change((t) => {
+      const el = t.elements.find((e) => e.id === id)
+      if (!el) return t
+      const others = t.elements.filter((e) => e.id !== id)
+      return { ...t, elements: end === 'front' ? [...others, el] : [el, ...others] }
+    })
+  }
+
+  function toggleTextStyle(key: 'bold' | 'italic' | 'underline') {
+    if (selected?.type === 'text') updateElement(selected.id, { [key]: !selected[key] })
+  }
+
+  function nudge(e: KeyboardEvent) {
+    if (!selected || selected.locked) return
+    // Arrow keys nudge by 0.5 mm, or by 5 mm with Shift held. Holding the
+    // key down repeats the nudge, and the 'nudge' merge key makes one
+    // long push a single undo step.
+    const step = e.shiftKey ? 5 : 0.5
+    const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
+    const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0
+    updateElement(selected.id, { x: round(selected.x + dx), y: round(selected.y + dy) }, 'nudge')
+  }
+
+  // Every shortcut in the app. The "Keyboard shortcuts" list is built from
+  // this too. The first one that matches a key press wins, so the order
+  // matters when two could match.
+  const designing = mode === 'design'
+  const hasSelection = designing && !!selected
+  const shortcuts: Shortcut[] = [
+    // General
+    { group: 'General', label: 'Show this list', keys: ['?'], run: () => setShowShortcuts(true) },
+    { group: 'General', label: 'Undo', keys: ['Mod+Z'], run: history.undo },
+    { group: 'General', label: 'Redo', keys: ['Mod+Shift+Z', 'Mod+Y'], run: history.redo },
+    { group: 'General', label: 'Save as file', keys: ['Mod+S'], whileTyping: true,
+      run: () => downloadProject(history.present, assetsById) },
+    { group: 'General', label: 'Open a saved file', keys: ['Mod+O'], whileTyping: true, run: openProject },
+    { group: 'General', label: 'Go to Design', keys: ['Alt+1'], whileTyping: true, run: () => setMode('design') },
+    { group: 'General', label: 'Go to Cards', keys: ['Alt+2'], whileTyping: true, run: () => setMode('cards') },
+
+    // Adding
+    { group: 'Add to the card', label: 'Text', keys: ['T'], enabled: designing, run: () => addElement('text') },
+    { group: 'Add to the card', label: 'Rectangle', keys: ['R'], enabled: designing, run: () => addElement('rect') },
+    { group: 'Add to the card', label: 'Ellipse', keys: ['E'], enabled: designing, run: () => addElement('ellipse') },
+    { group: 'Add to the card', label: 'Empty picture box', keys: ['I'], enabled: designing,
+      run: () => addElement('image') },
+
+    // Selection
+    { group: 'Selected element', label: 'Select next / previous', keys: ['Tab', 'Shift+Tab'], enabled: designing,
+      repeat: true, run: (e) => selectNext(e.shiftKey ? -1 : 1) },
+    { group: 'Selected element', label: 'Leave a text box, or deselect', keys: ['Escape'], whileTyping: true,
+      run: (e) => {
+        if (isTyping(e.target)) (e.target as HTMLElement).blur()
+        else setSelectedId(null)
+      } },
+    { group: 'Selected element', label: 'Nudge (Shift: bigger steps)', keys: ['Arrows', 'Shift+Arrows'],
+      enabled: hasSelection, repeat: true, run: nudge },
+    { group: 'Selected element', label: 'Edit its text', keys: ['Enter'], enabled: selected?.type === 'text' && designing,
+      run: () => document.getElementById('text-content')?.focus() },
+    { group: 'Selected element', label: 'Delete', keys: ['Delete', 'Backspace'], enabled: hasSelection,
+      run: deleteSelected },
+    { group: 'Selected element', label: 'Duplicate', keys: ['Mod+D'], enabled: hasSelection, run: duplicateSelected },
+    { group: 'Selected element', label: 'Copy', keys: ['Mod+C'], enabled: hasSelection, run: copySelected },
+    { group: 'Selected element', label: 'Cut', keys: ['Mod+X'], enabled: hasSelection, run: cutSelected },
+    { group: 'Selected element', label: 'Paste', keys: ['Mod+V'], enabled: designing, run: paste },
+    { group: 'Selected element', label: 'Hide / show', keys: ['Mod+Shift+H'], enabled: hasSelection,
+      run: () => selected && toggleFlag(selected.id, 'hidden') },
+    { group: 'Selected element', label: 'Lock / unlock', keys: ['Mod+Shift+L'], enabled: hasSelection,
+      run: () => selected && toggleFlag(selected.id, 'locked') },
+
+    // Layers
+    { group: 'Layers', label: 'Bring forward', keys: ['Mod+]'], enabled: hasSelection,
+      run: () => selected && moveLayer(selected.id, 'up') },
+    { group: 'Layers', label: 'Send backward', keys: ['Mod+['], enabled: hasSelection,
+      run: () => selected && moveLayer(selected.id, 'down') },
+    { group: 'Layers', label: 'Bring to front', keys: ['Mod+Shift+]'], enabled: hasSelection,
+      run: () => selected && moveLayerToEnd(selected.id, 'front') },
+    { group: 'Layers', label: 'Send to back', keys: ['Mod+Shift+['], enabled: hasSelection,
+      run: () => selected && moveLayerToEnd(selected.id, 'back') },
+
+    // Text
+    { group: 'Text (selected text element)', label: 'Bold', keys: ['Mod+B'], enabled: selected?.type === 'text' && designing,
+      run: () => toggleTextStyle('bold') },
+    { group: 'Text (selected text element)', label: 'Italic', keys: ['Mod+I'], enabled: selected?.type === 'text' && designing,
+      run: () => toggleTextStyle('italic') },
+    { group: 'Text (selected text element)', label: 'Underline', keys: ['Mod+U'],
+      enabled: selected?.type === 'text' && designing, run: () => toggleTextStyle('underline') },
+    // This one is handled by the text box itself (see PropertiesPanel.tsx).
+    // It's listed here only so it shows up in the shortcuts list.
+    { group: 'Text (selected text element)', label: 'While typing: style the selected words', keys: ['Mod+B', 'Mod+I', 'Mod+U'],
+      enabled: false, run: () => {} },
+
+    // View
+    { group: 'View', label: 'Zoom in', keys: ['Mod+Plus'], enabled: designing, repeat: true, run: () => zoom('in') },
+    { group: 'View', label: 'Zoom out', keys: ['Mod+Minus'], enabled: designing, repeat: true, run: () => zoom('out') },
+    { group: 'View', label: 'Zoom to fit', keys: ['Mod+0'], enabled: designing, run: () => zoom('fit') },
+    { group: 'View', label: 'Show / hide grid', keys: ['G'], enabled: designing, run: () => setShowGrid((v) => !v) },
+    { group: 'View', label: 'Snap to grid on / off', keys: ['S'], enabled: designing, run: () => setSnap((v) => !v) },
+  ]
+
+  useShortcuts(shortcuts)
 
   return (
     <AssetsContext.Provider value={assetsById}>
@@ -295,10 +401,10 @@ function App() {
         <header className="topbar">
           <h1>TCG Templater</h1>
           <div className="tabs mode-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'design'} onClick={() => setMode('design')}>
+            <button type="button" role="tab" aria-selected={mode === 'design'} onClick={() => setMode('design')} title={withKeys('Design', 'Alt+1')}>
               Design
             </button>
-            <button type="button" role="tab" aria-selected={mode === 'cards'} onClick={() => setMode('cards')}>
+            <button type="button" role="tab" aria-selected={mode === 'cards'} onClick={() => setMode('cards')} title={withKeys('Cards', 'Alt+2')}>
               Cards ({cards.length})
             </button>
           </div>
@@ -321,18 +427,23 @@ function App() {
           ) : (
             <div className="toolbar">
               <div className="tool-group">
-                <button type="button" onClick={history.undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)">↶</button>
+                <button type="button" onClick={history.undo} disabled={!history.canUndo} title={withKeys('Undo', 'Mod+Z')}>↶</button>
                 <button type="button" onClick={history.redo} disabled={!history.canRedo}
-                  title="Redo (Ctrl+Shift+Z)">↷</button>
+                  title={withKeys('Redo', 'Mod+Shift+Z')}>↷</button>
               </div>
             </div>
           )}
           <div className="tool-group">
             <button type="button" onClick={newProject}>New</button>
-            <button type="button" onClick={openProject}>Open…</button>
-            <button type="button" onClick={() => downloadProject(history.present, assetsById)}>Save as file</button>
+            <button type="button" onClick={openProject} title={withKeys('Open a saved file', 'Mod+O')}>Open…</button>
+            <button type="button" onClick={() => downloadProject(history.present, assetsById)}
+              title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
+            <button type="button" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts">⌨</button>
           </div>
         </header>
+
+        {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
 
         {mode === 'cards' && (
           <CardsView
@@ -412,8 +523,10 @@ function App() {
               />
               {selected && (
                 <div className="panel-actions">
-                  <button type="button" onClick={duplicateSelected}>Duplicate</button>
-                  <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+                  <button type="button" onClick={duplicateSelected} title={withKeys('Duplicate', 'Mod+D')}>Duplicate</button>
+                  <button type="button" className="danger" onClick={deleteSelected} title={withKeys('Delete', 'Delete')}>
+                    Delete
+                  </button>
                 </div>
               )}
             </aside>
