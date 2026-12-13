@@ -176,3 +176,36 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 2. In `CardsView.tsx`, show the count of cards next to the “+ New card” button instead of under the table.
 3. In `exportCards.ts`, the PDF uses 3 × 3 cards. On Letter landscape (279.4 × 215.9 mm) you could fit 4 × 2. Try adding a third paper option.
 4. Harder: export a CSV, add a column called `Rarity`, and import it. You'll get a warning. Then add a *Rarity* text field to the template in Design, and import again.
+
+## Step 5: Text styling and picture placeholders
+
+### What you can do now
+
+- **Style buttons** for text: **B**old, *I*talic, U̲nderline, S̶trike-through and **AA** (all capitals). A blue button means that style is on for the whole text box.
+- **Style single words** by typing simple markers in the text: `**Flying**` becomes bold, `*flavour text*` becomes italic, and `__keyword__` is underlined. This works in card values too (in the Cards table and in CSV files), so rules text like `**Swift.** When this enters play, draw a card.` comes out right on every card. Type `\*` to show a real asterisk.
+- **Vertical alignment** (top, middle, bottom), **line spacing** and **letter spacing**.
+- **Effects:** an **outline** around the letters (great for text on top of artwork) and a soft **shadow**.
+- More fonts, including a script font (*Brush Script MT*). Fonts come from your computer, so a font you don't have falls back to a default one.
+- A warning appears in Properties when text doesn't fit its box.
+- **+ Image now adds an empty picture box** instead of asking for a file. Until it has a picture, it shows its field name (or its element name), sized to fit the box. Pick a picture in Properties whenever you like, or press **No picture** to empty it again. Empty boxes are left blank in exports.
+
+### The new file
+
+| File | What it does |
+| --- | --- |
+| `src/render/textLayout.ts` | Reads the `**`/`*`/`__` markers and works out where every word goes. |
+
+### Ideas worth knowing
+
+**Doing the layout ourselves.** Until now, Konva wrapped text into lines for us. But a Konva text shape has one style for all of its letters, so it can't make one word bold. `layoutText()` now does the wrapping: it measures each word with the browser's canvas (`measureText`), fills each line until the next word wouldn't fit, then hands back a list of pieces like *"Swift." in bold at x = 0, y = 0*. `shapes.ts` turns each piece into its own small Konva text. Because the editor and the exporter both use `shapes.ts`, they still look identical.
+
+**A tiny parser.** `parseInline()` walks through the text one character at a time and switches styles on and off when it meets a marker. Turning text into structured pieces like this is called *parsing*, and it's how every programming language, and Markdown, is read.
+
+**Adding settings without breaking old files.** The new text settings are marked with `?` in `types.ts` (for example `underline?: boolean`), which means "may be missing". Old templates simply don't have them, and the drawing code uses a default (`el.lineHeight ?? 1` means "the line height, or 1 if there isn't one"). So no upgrade step was needed this time.
+
+### Try this yourself
+
+1. In the starter card, type `Gains __Flying__ and *Haste*.` into the rules text and watch the styles appear.
+2. In `src/render/shapes.ts`, find `shadowOpacity: 0.6` and try `1`. Then try a bigger `shadowBlur`.
+3. In `src/panels/PropertiesPanel.tsx`, add another font to the `FONTS` list (try `'Comic Sans MS'`).
+4. Harder: in `textLayout.ts`, add a fourth marker, `~~strike~~`. You'll need a new style in `Run` and in `MARKERS`, and a small change in `textShapes()` in `shapes.ts`.
