@@ -10,6 +10,7 @@ A browser app for designing trading-card-game card templates, cards, and decks.
 2. Mark the parts that change per card as **fields** (name, cost, art, rules…).
 3. Switch to **Cards** to fill in one row per card, or edit them all in a spreadsheet via CSV.
 4. **Export** print-ready PNGs (300 dpi) or PDF sheets with crop marks.
+5. Draw your own icons, badges and frames in the **Asset designer**, and save them to the asset library.
 
 Change the template at any time and every card follows.
 

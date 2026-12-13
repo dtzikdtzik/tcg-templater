@@ -172,7 +172,60 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 
 ### Try this yourself
 
-1. In `src/render/exportCards.ts`, change `PRINT_DPI` to 600 and export a PNG. Check the image size.
+1. In `src/render/draw.ts` (it was in `exportCards.ts` until step 5), change `PRINT_DPI` to 600 and export a PNG. Check the image size.
 2. In `CardsView.tsx`, show the count of cards next to the “+ New card” button instead of under the table.
 3. In `exportCards.ts`, the PDF uses 3 × 3 cards. On Letter landscape (279.4 × 215.9 mm) you could fit 4 × 2. Try adding a third paper option.
 4. Harder: export a CSV, add a column called `Rarity`, and import it. You'll get a warning. Then add a *Rarity* text field to the template in Design, and import again.
+
+## Step 5: The asset designer
+
+![The asset designer](asset-designer.png)
+
+### What you can do now
+
+- A third tab at the top, **Asset designer**, is where you draw your own icons, badges, banners and frames.
+- Start from a size on the left: *Icon* (10 × 10 mm), *Badge* (20 × 20 mm), *Banner* (50 × 8 mm) or *Frame* (the whole card). You can change the size later.
+- Draw with the same tools as the template designer: text, rectangles, ellipses, pictures from the library, layers, snap, undo and the keyboard shortcuts. Arrow keys nudge by 0.1 mm here, because designs are small.
+- **New shape: + Polygon.** Triangles, diamonds, hexagons, and with *Star* ticked, stars with any number of points. It works in the template designer too.
+- The background is **see-through** by default (shown as a checkerboard), so the card shows around your icon. Untick it for a solid colour.
+- **Save to asset library** turns the design into a picture in the Icons or Frames section of the library. Change the design and click **Update in asset library**: every template and card using it updates, because they point at the picture's id, which stays the same.
+- In the template designer's Assets tab, pictures you designed have a 🎨 button that takes you back to the design.
+- **Download as PNG** saves the picture as a file.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/designer/types.ts` | What a design is: a name, a size, a background and elements. |
+| `src/designer/presets.ts` | The starting sizes, and making or copying a design. |
+| `src/designer/storage.ts` | Keeps designs in the browser's IndexedDB, next to the asset library. |
+| `src/designer/useDesigns.ts` | Loads, autosaves and undoes your designs. |
+| `src/designer/AssetDesigner.tsx` | The asset designer screen. |
+| `src/designer/DesignsList.tsx` | The list of designs on the left. |
+| `src/designer/DesignSettings.tsx` | Name, size, background and export on the right. |
+| `src/render/draw.ts` | Draws elements into a picture. Moved out of `exportCards.ts` so both exports and the designer can use it. |
+
+### Ideas worth knowing
+
+**Reuse instead of rewrite.** The designer is mostly the template designer's parts (`CardCanvas`, `LayersPanel`, `PropertiesPanel`, `Toolbar`) pointed at different data. To make that work, `CardCanvas` learned to take an `area` (a size) instead of always drawing a 63 × 88 mm card, and `PropertiesPanel` got a `showFields` switch, since designs have no cards to fill in.
+
+**The design and the picture are two things.** The design is the editable recipe (shapes and settings). The saved picture is a PNG in the library, which templates use. Each picture remembers which design it came from (`designId`), and that link is how "Update in asset library" knows which picture to replace.
+
+**Pixels for small things.** At print quality (300 dpi), a 10 mm icon would only be 118 pixels wide, and blurry if you stretch it on a card. So designs are saved with at least 512 pixels on their longest side (see `sharpness()` in `AssetDesigner.tsx`).
+
+**Drawing stars with maths.** `polygonPoints()` in `render/shapes.ts` walks around a circle and places a corner every `360° ÷ corners`. For a star, every other corner is pulled inwards by *Inner size*. Then the shape is stretched to fill its box.
+
+**Portals.** The top bar belongs to `App`, but the designer's toolbar buttons need the designer's own functions. React's `createPortal` lets the designer draw its toolbar into a spot in the top bar while still being in charge of it.
+
+### Not in this step yet
+
+- Designs aren't included in **Save as file** yet. They stay in this browser; the saved pictures do travel with project files.
+- Drawing free-form lines and curves (a pen tool), gradients, and see-through (opacity) settings for shapes.
+- Saving designs as SVG, which stays sharp at any size.
+
+### Try this yourself
+
+1. In `src/designer/presets.ts`, add a preset for a 30 × 10 mm "Stat bar".
+2. In `src/editor/elements.ts`, change the new polygon's default `sides` to 6 and `star` to `false`, so new polygons start as hexagons.
+3. Design a mana symbol: a coloured circle, a white star on top, then save it and put it in your template's cost corner. Then change the circle's colour, click *Update in asset library*, and look at your cards.
+4. Harder: add an *Opacity* setting to shapes. Konva shapes take an `opacity` from 0 to 1; you'll need to add it to the types, to `shapesFor()`, and to the Properties panel.

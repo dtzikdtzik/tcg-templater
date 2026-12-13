@@ -15,11 +15,14 @@ type Props = {
   onElementChange: (patch: Partial<CardElement>, key: string) => void
   assets: Asset[]
   onUploadImage: () => void
+  // The asset designer has no cards, so it hides the "Field" settings.
+  showFields?: boolean
 }
 
 // Shows editable settings for the selected element, or for the template
 // itself when nothing is selected.
-export function PropertiesPanel({ template, selected, onTemplateChange, onElementChange, assets, onUploadImage }: Props) {
+export function PropertiesPanel(props: Props) {
+  const { template, selected, onTemplateChange, onElementChange, assets, onUploadImage, showFields = true } = props
   if (!selected) {
     return (
       <>
@@ -54,7 +57,23 @@ export function PropertiesPanel({ template, selected, onTemplateChange, onElemen
         <NumberField label="Rotation" value={el.rotation} onChange={set('rotation')} step={1} unit="°" />
       </div>
 
-      {(el.type === 'rect' || el.type === 'ellipse') && (
+      {el.type === 'polygon' && (
+        <>
+          <h3>Shape</h3>
+          <div className="field-grid">
+            <NumberField label={el.star ? 'Points' : 'Corners'} value={el.sides} step={1} min={3}
+              onChange={(sides) => onElementChange({ sides: Math.round(sides) }, 'sides')} />
+            {el.star && (
+              <NumberField label="Inner size" value={el.innerRatio} step={0.05} min={0.1}
+                onChange={(innerRatio) => onElementChange({ innerRatio: Math.min(0.95, innerRatio) }, 'innerRatio')} />
+            )}
+          </div>
+          <CheckField label="Star" value={el.star} onChange={(star) => onElementChange({ star }, 'star')} />
+          <p className="hint">3 corners makes a triangle, 4 a diamond, 6 a hexagon. Tick Star for pointy stars.</p>
+        </>
+      )}
+
+      {(el.type === 'rect' || el.type === 'ellipse' || el.type === 'polygon') && (
         <>
           <h3>Fill and outline</h3>
           <ColorField label="Fill" value={el.fill} onChange={(fill) => onElementChange({ fill }, 'fill')} />
@@ -98,7 +117,7 @@ export function PropertiesPanel({ template, selected, onTemplateChange, onElemen
         </>
       )}
 
-      {el.type !== 'rect' && el.type !== 'ellipse' && (
+      {showFields && (el.type === 'text' || el.type === 'image') && (
         <FieldProperties el={el} elements={template.elements} onChange={onElementChange} />
       )}
     </>

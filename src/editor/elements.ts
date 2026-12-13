@@ -10,20 +10,27 @@ export function newId(): string {
 const LABELS: Record<ElementType, string> = {
   rect: 'Rectangle',
   ellipse: 'Ellipse',
+  polygon: 'Polygon',
   text: 'Text',
   image: 'Image',
 }
 
-// Builds a new element with sensible defaults, centred on the card.
-export function createElement(type: ElementType, existing: CardElement[]): CardElement {
+// The space new elements are placed in: the card, unless you say otherwise
+// (the asset designer passes the size of the asset being drawn).
+export type Area = { width: number; height: number }
+const CARD_AREA: Area = { width: CARD_WIDTH_MM, height: CARD_HEIGHT_MM }
+
+// Builds a new element with sensible defaults, centred in the area.
+export function createElement(type: ElementType, existing: CardElement[], area: Area = CARD_AREA): CardElement {
   const count = existing.filter((el) => el.type === type).length + 1
-  const width = type === 'text' ? 40 : 20
-  const height = type === 'text' ? 8 : 20
+  // Never bigger than most of the area, so it fits on small icons too.
+  const width = round(Math.min(type === 'text' ? 40 : 20, area.width * 0.8))
+  const height = round(Math.min(type === 'text' ? 8 : 20, area.height * 0.8))
   const base = {
     id: newId(),
     name: `${LABELS[type]} ${count}`,
-    x: Math.round((CARD_WIDTH_MM - width) / 2),
-    y: Math.round((CARD_HEIGHT_MM - height) / 2),
+    x: round((area.width - width) / 2),
+    y: round((area.height - height) / 2),
     width,
     height,
     rotation: 0,
@@ -36,6 +43,9 @@ export function createElement(type: ElementType, existing: CardElement[]): CardE
       return { ...base, type, fill: '#d9cfb8', stroke: '#5b4f3a', strokeWidth: 0.3, cornerRadius: 1 }
     case 'ellipse':
       return { ...base, type, fill: '#b8cfd9', stroke: '#3a4f5b', strokeWidth: 0.3 }
+    case 'polygon':
+      return { ...base, type, sides: 5, star: true, innerRatio: 0.45, fill: '#e8c15a', stroke: '#6b5216',
+        strokeWidth: 0.3 }
     case 'text':
       return {
         ...base,

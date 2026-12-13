@@ -25,6 +25,7 @@ export function Toolbar(p: Props) {
         <button type="button" onClick={() => p.onAdd('text')}>+ Text</button>
         <button type="button" onClick={() => p.onAdd('rect')}>+ Rectangle</button>
         <button type="button" onClick={() => p.onAdd('ellipse')}>+ Ellipse</button>
+        <button type="button" onClick={() => p.onAdd('polygon')} title="Triangles, hexagons, stars...">+ Polygon</button>
         <button type="button" onClick={() => p.onAdd('image')}>+ Image</button>
       </div>
 

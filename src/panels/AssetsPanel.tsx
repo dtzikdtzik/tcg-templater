@@ -10,6 +10,7 @@ type Props = {
   onPickFiles: () => void
   onRename: (asset: Asset) => void
   onDelete: (asset: Asset) => void
+  onEditDesign: (asset: Asset) => void
 }
 
 const SECTIONS: { category: AssetCategory; title: string }[] = [
@@ -19,7 +20,7 @@ const SECTIONS: { category: AssetCategory; title: string }[] = [
 ]
 
 // The asset library: search, upload, and click or drag a picture onto the card.
-export function AssetsPanel({ assets, onAdd, onImport, onPickFiles, onRename, onDelete }: Props) {
+export function AssetsPanel({ assets, onAdd, onImport, onPickFiles, onRename, onDelete, onEditDesign }: Props) {
   const [search, setSearch] = useState('')
   const [dragOver, setDragOver] = useState(false)
   const query = search.trim().toLowerCase()
@@ -45,7 +46,10 @@ export function AssetsPanel({ assets, onAdd, onImport, onPickFiles, onRename, on
         <input type="search" placeholder="Search assets" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button type="button" onClick={onPickFiles}>Upload…</button>
       </div>
-      <p className="hint">Click to add to the card, or drag it there. Drop image files here to upload.</p>
+      <p className="hint">
+        Click to add to the card, or drag it there. Drop image files here to upload. Make your own in the Asset
+        designer tab.
+      </p>
 
       {SECTIONS.map(({ category, title }) => {
         const inSection = matching.filter((a) => a.category === category)
@@ -53,7 +57,8 @@ export function AssetsPanel({ assets, onAdd, onImport, onPickFiles, onRename, on
         return (
           <section key={category}>
             <h3>{title}</h3>
-            <AssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete} />
+            <AssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete}
+              onEditDesign={onEditDesign} />
           </section>
         )
       })}
