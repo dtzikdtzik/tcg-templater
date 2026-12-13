@@ -122,12 +122,9 @@ function App() {
     [change],
   )
 
-  async function addElement(type: ElementType) {
-    if (type === 'image') {
-      const [asset] = await uploadFiles()
-      if (asset) await addAssetToCard(asset)
-      return
-    }
+  function addElement(type: ElementType) {
+    // Images start as an empty picture box showing their name. Choose (or
+    // upload) the picture later in Properties, or leave it empty for now.
     const el = createElement(type, template.elements)
     change((t) => ({ ...t, elements: [...t.elements, el] }))
     setSelectedId(el.id)

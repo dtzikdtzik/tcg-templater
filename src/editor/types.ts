@@ -63,10 +63,31 @@ export type TextElement = BaseElement & {
   // In points (pt), like in Word or Canva. 1 pt = 0.3528 mm.
   fontSize: number
   fontFamily: string
+  // Bold and italic apply to the whole text. To style single words, type
+  // **bold**, *italic* or __underline__ inside the text itself.
   bold: boolean
   italic: boolean
   align: 'left' | 'center' | 'right'
   fill: string
+  // The settings below were added later, so older templates don't have them.
+  // The `?` means "may be missing", and the drawing code then uses a default.
+  underline?: boolean
+  strikethrough?: boolean
+  // Show everything in CAPITALS without retyping it.
+  uppercase?: boolean
+  // Where the text sits in its box, top to bottom. Default: top.
+  verticalAlign?: 'top' | 'middle' | 'bottom'
+  // Distance between lines, as a multiple of the font size. Default: 1.
+  lineHeight?: number
+  // Extra space between letters, in mm. Default: 0.
+  letterSpacing?: number
+  // An outline around each letter, handy for text on top of artwork.
+  outlineColor?: string
+  // In mm. 0 (the default) means no outline.
+  outlineWidth?: number
+  // A soft drop shadow behind the text.
+  shadow?: boolean
+  shadowColor?: string
 }
 
 export type ImageElement = BaseElement & {

@@ -630,6 +630,34 @@ button.danger {
   text-align: center;
 }
 
+/* ----- Text style buttons (B, I, U, S, AA) ----- */
+
+.style-toggles {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.style-toggle {
+  min-width: 32px;
+  padding: 4px 8px;
+  font-family: Georgia, serif;
+}
+
+/* A pressed toggle looks "held down", so you can see which styles are on. */
+.style-toggle[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
 /* ----- Asset designer ----- */
 
 /* The designer's toolbar is drawn into this spot in the top bar. */

@@ -1,6 +1,6 @@
 import type Konva from 'konva'
-import { PT_TO_MM } from '../editor/card'
-import type { CardElement, ImageElement, PolygonElement } from '../editor/types'
+import type { CardElement, ImageElement, PolygonElement, TextElement } from '../editor/types'
+import { baselineOffset, fontStyleOf, layoutText } from './textLayout'
 
 // The one place that decides how each element is drawn. It returns plain
 // descriptions ("a rectangle with these settings") rather than drawing
@@ -56,19 +56,7 @@ export function shapesFor(el: CardElement, image: HTMLImageElement | undefined, 
         },
       }]
     case 'text':
-      return [{
-        kind: 'text',
-        attrs: {
-          width: el.width,
-          height: el.height,
-          text: el.text,
-          fontSize: el.fontSize * PT_TO_MM,
-          fontFamily: el.fontFamily,
-          fontStyle: [el.italic && 'italic', el.bold && 'bold'].filter(Boolean).join(' ') || 'normal',
-          align: el.align,
-          fill: el.fill,
-        },
-      }]
+      return textShapes(el)
     case 'image':
       return imageShapes(el, image, placeholders)
   }
@@ -78,12 +66,15 @@ function imageShapes(el: ImageElement, image: HTMLImageElement | undefined, plac
   const { width, height } = el
   if (!image) {
     if (!placeholders) return []
-    // A labelled placeholder box until a picture is chosen (or while it loads).
+    // An empty picture box shows its field name (or element name) instead,
+    // so you can see what goes there. The text grows with the box.
+    const label = el.field?.name ?? el.name
+    const fontSize = Math.max(1.5, Math.min(5, height * 0.14, (width / Math.max(4, label.length)) * 1.6))
     return [
-      { kind: 'rect', attrs: { width, height, fill: 'rgba(228, 224, 216, 0.6)', stroke: '#a39d92', strokeWidth: 0.3,
+      { kind: 'rect', attrs: { width, height, fill: 'rgba(228, 224, 216, 0.75)', stroke: '#a39d92', strokeWidth: 0.3,
         dash: [1, 1] } },
-      { kind: 'text', attrs: { text: el.field?.name ?? el.name, width, height, align: 'center',
-        verticalAlign: 'middle', fontSize: 2.5, fill: '#6f6a62' } },
+      { kind: 'text', attrs: { text: label, width, height, align: 'center', verticalAlign: 'middle', padding: 1,
+        fontSize, fontStyle: 'bold', fontFamily: 'Arial', fill: '#6f6a62' } },
     ]
   }
 
@@ -110,6 +101,49 @@ function imageShapes(el: ImageElement, image: HTMLImageElement | undefined, plac
   }
 
   return [{ kind: 'image', attrs: { image, width, height } }]
+}
+
+// Text is drawn as one Konva Text per styled piece, placed by layoutText().
+// Underlines and strike-throughs are thin rectangles drawn alongside.
+function textShapes(el: TextElement): ShapeSpec[] {
+  const { runs, lineHeight, fontSize } = layoutText(el)
+  const outline = (el.outlineWidth ?? 0) > 0
+  const shadow: Konva.ShapeConfig = el.shadow
+    ? { shadowColor: el.shadowColor ?? '#000000', shadowBlur: fontSize * 0.25, shadowOpacity: 0.6,
+      shadowOffset: { x: fontSize * 0.06, y: fontSize * 0.06 } }
+    : {}
+  // An invisible box, so the whole element can be clicked, not just the letters.
+  const shapes: ShapeSpec[] = [{ kind: 'rect', attrs: { width: el.width, height: el.height, fill: 'rgba(0, 0, 0, 0)' } }]
+  const baseline = baselineOffset(el, fontSize, lineHeight)
+  const thickness = Math.max(0.1, fontSize * 0.06)
+
+  for (const run of runs) {
+    shapes.push({
+      kind: 'text',
+      attrs: {
+        x: run.x,
+        y: run.y,
+        text: run.text,
+        fontSize,
+        lineHeight: el.lineHeight ?? 1,
+        fontFamily: el.fontFamily,
+        fontStyle: fontStyleOf(run),
+        letterSpacing: el.letterSpacing ?? 0,
+        fill: el.fill,
+        ...(outline && { stroke: el.outlineColor ?? '#ffffff', strokeWidth: el.outlineWidth, fillAfterStrokeEnabled: true,
+          lineJoin: 'round' }),
+        ...shadow,
+      },
+    })
+    const lines: number[] = []
+    if (run.underline) lines.push(baseline + fontSize * 0.12)
+    if (el.strikethrough) lines.push(baseline - fontSize * 0.28)
+    for (const y of lines) {
+      shapes.push({ kind: 'rect', attrs: { x: run.x, y: run.y + y - thickness / 2, width: run.width, height: thickness,
+        fill: el.fill, ...shadow } })
+    }
+  }
+  return shapes
 }
 
 // The corners of a polygon or star, as a flat list [x1, y1, x2, y2, ...].

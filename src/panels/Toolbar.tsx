@@ -26,7 +26,8 @@ export function Toolbar(p: Props) {
         <button type="button" onClick={() => p.onAdd('rect')}>+ Rectangle</button>
         <button type="button" onClick={() => p.onAdd('ellipse')}>+ Ellipse</button>
         <button type="button" onClick={() => p.onAdd('polygon')} title="Triangles, hexagons, stars...">+ Polygon</button>
-        <button type="button" onClick={() => p.onAdd('image')}>+ Image</button>
+        <button type="button" onClick={() => p.onAdd('image')}
+          title="An empty picture box. Pick a picture for it in Properties, or leave it empty for now.">+ Image</button>
       </div>
 
       <div className="tool-group">

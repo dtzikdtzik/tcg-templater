@@ -1,5 +1,6 @@
 import type { CardElement, Template } from '../editor/types'
 import type { Asset } from '../library/types'
+import { stripInline } from '../render/textLayout'
 import type { Card } from './types'
 
 export function newCardId(): string {
@@ -43,7 +44,7 @@ export function applyCard(template: Template, card: Card): Template {
 // A short label for a card in lists and file names: its first text field.
 export function cardTitle(template: Template, card: Card, index: number): string {
   const first = fieldElements(template).find((el) => el.type === 'text' && el.field?.kind === 'text')
-  const value = first ? card.values[first.id]?.trim() : ''
+  const value = first ? stripInline(card.values[first.id] ?? '').trim() : ''
   return value || `Card ${index + 1}`
 }
 
