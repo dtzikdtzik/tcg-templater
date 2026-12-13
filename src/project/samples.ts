@@ -205,6 +205,174 @@ function storybook(): Project {
   ), { background: '#ffd9e3' })
 }
 
+// ----- 5. Gazette: a 1930s newspaper front page -----
+
+function gazette(): Project {
+  const ink = '#1d1b18'
+  const times: Partial<TextElement> = { fontFamily: 'Times New Roman', fill: ink }
+  const column: Partial<TextElement> = { ...times, fontSize: 5.4, lineHeight: 1.3, verticalAlign: 'top' }
+  const footer: Partial<TextElement> = { ...times, bold: true, fontSize: 4.5, letterSpacing: 0.2, align: 'center',
+    fill: '#ece4d0' }
+  return project('Gazette', [
+    image('el-art', 'Photo', [4.4, 16.8, 54.2, 30.8], 'builtin:art/gazette/zeppelin-city', 'cover', field('Photo', 'image')),
+    image('el-frame', 'Frame', [0, 0, 63, 88], 'builtin:frames/gazette/front-page-frame', 'stretch', FRAME),
+    text('el-name', 'Headline', [4.8, 5.6, 45, 6.6], 'Headline', { ...times, bold: true, fontSize: 11.3,
+      ...field('Headline', 'text') }),
+    text('el-cost', 'Price', [51.3, 6.7, 6, 4.4], '5¢', { ...times, bold: true, fontSize: 8.5, align: 'center',
+      ...field('Price', 'text') }),
+    text('el-type', 'Type line', [4.4, 13, 30, 2.8], 'Event', { ...times, bold: true, fontSize: 4.3, letterSpacing: 0.2,
+      uppercase: true, ...field('Type', 'text') }),
+    text('el-issue', 'Issue', [33, 13, 25.6, 2.8], '', { ...times, italic: true, fontSize: 4.3, align: 'right',
+      ...field('Issue', 'text') }),
+    text('el-caption', 'Caption', [4.4, 48, 54.2, 3], '', { ...times, italic: true, fontSize: 4.3,
+      ...field('Caption', 'text') }),
+    text('el-rules', 'Column 1', [4.8, 54, 25.6, 25.2], 'Rules', { ...column, ...field('Rules', 'text') }),
+    text('el-column', 'Column 2', [32.6, 54, 25.6, 25.2], '', { ...column, ...field('Column 2', 'text') }),
+    text('el-attack', 'Attack', [4.4, 81.8, 10.4, 2.8], 'ATK 3', { ...footer, ...field('Attack', 'text') }),
+    text('el-footer', 'Footer', [16, 81.8, 31, 2.8], '', { ...times, fontSize: 3.4, letterSpacing: 0.2, align: 'center',
+      uppercase: true, ...field('Footer', 'text') }),
+    text('el-defense', 'Defense', [48.2, 81.8, 10.4, 2.8], 'DEF 4', { ...footer, ...field('Defense', 'text') }),
+  ], cards(
+    { art: 'builtin:art/gazette/zeppelin-city', name: 'Zeppelin Over the City', cost: '5¢', type: 'Event — Breaking news',
+      issue: 'Vol. III · No. 12 · 1937', caption: 'Crowds gather as the great airship drifts above the harbor at dusk.',
+      rules: '**EXTRA!** Every player reveals the top card of their deck. Gain {Medal} for each event revealed.\n{Telephone} **Wire service:** draw a card.',
+      column: '{Zeppelin} While this is in play, your units with {Pocket Watch} can\'t be delayed.\n*“Nothing so grand has crossed our skies,” wrote the Gazette.*',
+      attack: 'ATK 3', defense: 'DEF 4', footer: 'Printed in the city · No. 041' },
+    { art: 'builtin:art/gazette/zeppelin-city', name: 'Strike at the Docks', cost: '3¢', type: 'Event — Labor',
+      issue: 'Vol. III · No. 15 · 1937', caption: 'Workers walk out as the harbor falls silent.',
+      rules: 'No player may play units this turn.\n{Fountain Pen} **Sign the deal:** both players draw two cards.',
+      column: 'If you control a {Medal}, end the strike early.\n*“The ships can wait,” said the union.*',
+      attack: 'ATK 0', defense: 'DEF 6', footer: 'Printed in the city · No. 044' },
+    { art: 'builtin:art/gazette/zeppelin-city', name: 'Jazz Hall Reopens', cost: '2¢', type: 'Place — Nightlife',
+      issue: 'Vol. III · No. 19 · 1937', caption: 'The band played until sunrise.',
+      rules: '{Gramophone} At the start of your turn, ready one unit.\nUnits here gain +1 ATK.',
+      column: '*“Best night this town has seen in years,” said one dancer, still dancing.*',
+      attack: 'ATK 1', defense: 'DEF 3', footer: 'Printed in the city · No. 047' },
+  ), { background: '#ece4d0' })
+}
+
+// ----- 6. Comic: classic superhero -----
+
+function comic(): Project {
+  const ink = '#111111'
+  const loud: Partial<TextElement> = { fontFamily: 'Impact', fill: '#ffffff', outlineColor: ink, outlineWidth: 0.35,
+    align: 'center' }
+  return project('Comic', [
+    image('el-art', 'Art', [3.6, 10.6, 56.6, 41.2], 'builtin:art/comic/skyline-hero', 'cover', field('Art', 'image')),
+    image('el-frame', 'Frame', [0, 0, 63, 88], 'builtin:frames/comic/panel-frame', 'stretch', FRAME),
+    { ...text('el-name', 'Card name', [4.6, 3.4, 41, 6.6], 'NAME', { ...loud, align: 'left', fontSize: 13.6,
+      uppercase: true, letterSpacing: 0.1, ...field('Name', 'text') }), rotation: -1.2 },
+    text('el-cost', 'Cost', [50, 3.8, 8, 8], '4', { ...loud, fill: ink, outlineWidth: 0, fontSize: 15,
+      ...field('Cost', 'number') }),
+    text('el-type', 'Type line', [6.4, 52.2, 33, 4.2], 'Hero', { fontFamily: 'Verdana', bold: true, fontSize: 5.4,
+      uppercase: true, fill: ink, ...field('Type', 'text') }),
+    text('el-rules', 'Rules text', [6.6, 60, 50, 17.6], 'Rules', { fontFamily: 'Verdana', fontSize: 5.6, lineHeight: 1.35,
+      fill: ink, ...field('Rules', 'text') }),
+    text('el-power', 'Power', [5, 77.2, 8.8, 7.2], '5', { ...loud, fontSize: 13, ...field('Power', 'number') }),
+    text('el-toughness', 'Toughness', [49.2, 77.2, 8.8, 7.2], '3', { ...loud, fontSize: 13, ...field('Toughness', 'number') }),
+  ], cards(
+    { art: 'builtin:art/comic/skyline-hero', name: 'Captain Comet', cost: '4', type: 'Hero — Sky guardian', power: '5',
+      toughness: '3',
+      rules: '{Pow} **KA-BOOM!** When Captain Comet enters, deal 2 damage to every villain.\n{Rocket} **Fly-by:** can\'t be blocked by units without {Emblem}.\n*“Not on my watch!”*' },
+    { art: 'builtin:art/comic/skyline-hero', name: 'Doctor Isotope', cost: '5', type: 'Villain — Mad scientist', power: '3',
+      toughness: '4',
+      rules: '{Atom} **Chain reaction:** when a hero is defeated, gain two {Atom}.\n*“The city will glow tonight!”*' },
+    { art: 'builtin:art/comic/skyline-hero', name: 'Masked Avenger', cost: '2', type: 'Hero — Vigilante', power: '2',
+      toughness: '2',
+      rules: '{Mask} Can\'t be targeted on your first turn.\n{Fist} **Right hook:** deal 1 damage to a villain.' },
+  ), { background: '#fffdf5' })
+}
+
+// ----- 7. Cozy Anime: old-school slice of life -----
+
+function anime(): Project {
+  const line = '#4a3f5c'
+  const soft: Partial<TextElement> = { fontFamily: 'Trebuchet MS', fill: line }
+  const stamp: Partial<TextElement> = { ...soft, bold: true, fontSize: 7.9, align: 'center' }
+  return project('Cozy Anime', [
+    image('el-art', 'Art', [4, 11, 55, 39], 'builtin:art/anime/summer-line', 'cover', field('Art', 'image')),
+    image('el-frame', 'Frame', [0, 0, 63, 88], 'builtin:frames/anime/cozy-frame', 'stretch', FRAME),
+    text('el-name', 'Card name', [6.4, 4, 40, 5.6], 'Name', { ...soft, bold: true, fontSize: 7.7, ...field('Name', 'text') }),
+    text('el-cost', 'Cost', [50.2, 3, 7.6, 7.6], '3', { ...stamp, fontSize: 11.3, ...field('Cost', 'number') }),
+    text('el-type', 'Type line', [5.2, 52.2, 52.6, 3.8], 'Moment', { ...soft, italic: true, fontSize: 5.4,
+      ...field('Type', 'text') }),
+    // The line height matches the lines printed on the notebook paper.
+    text('el-rules', 'Rules text', [6.4, 58.8, 50, 20], 'Rules', { ...soft, fontSize: 5.7, lineHeight: 1.7,
+      verticalAlign: 'top', ...field('Rules', 'text') }),
+    text('el-heart', 'Heart', [6.2, 79.2, 6, 5.2], '2', { ...stamp, ...field('Heart', 'number') }),
+    text('el-calm', 'Calm', [50.8, 79.2, 6, 5.2], '4', { ...stamp, ...field('Calm', 'number') }),
+  ], cards(
+    { art: 'builtin:art/anime/summer-line', name: 'The Last Train Home', cost: '3', type: 'Moment — Summer, late afternoon',
+      heart: '2', calm: '4',
+      rules: 'Share an {Onigiri} with a friend: both heal 1.\nIf it\'s raining {Umbrella}, draw a card instead.\n*The cat {Cat} always knows when the train is late.*' },
+    { art: 'builtin:art/anime/summer-line', name: 'Festival Night', cost: '2', type: 'Moment — Summer, evening',
+      heart: '3', calm: '1',
+      rules: 'Hang a {Lantern}: every friend gets +1 heart.\nAfter the fireworks, draw a card.\n*Someone always loses a sandal.*' },
+    { art: 'builtin:art/anime/summer-line', name: 'Corner Noodle Shop', cost: '1', type: 'Place — Old town',
+      heart: '1', calm: '3',
+      rules: 'Order a {Ramen}: heal 2.\nOn rainy days, friends here can\'t be targeted.\n*Open until the last {Sakura} falls.*' },
+  ), { background: '#fbf3e4' })
+}
+
+// ----- 8. Cartoon: wobbly and bright -----
+
+function cartoon(): Project {
+  const outline = '#2b1d3a'
+  const bouncy: Partial<TextElement> = { fontFamily: 'Trebuchet MS', bold: true, fill: outline, align: 'center' }
+  return project('Cartoon', [
+    image('el-art', 'Art', [5.2, 12, 52.6, 38], 'builtin:art/cartoon/candy-kingdom', 'cover', field('Art', 'image')),
+    image('el-frame', 'Frame', [0, 0, 63, 88], 'builtin:frames/cartoon/wobbly-frame', 'stretch', FRAME),
+    text('el-name', 'Card name', [6.2, 3.6, 39.6, 6.2], 'Name', { ...bouncy, align: 'left', fontSize: 9.6,
+      ...field('Name', 'text') }),
+    text('el-cost', 'Cost', [49.6, 2.6, 8.8, 8.8], '2', { ...bouncy, fontSize: 13, ...field('Cost', 'number') }),
+    text('el-type', 'Type line', [15, 51.6, 33, 4.4], 'Hero', { ...bouncy, fontSize: 5.4, ...field('Type', 'text') }),
+    text('el-rules', 'Rules text', [7, 59, 49, 18.4], 'Rules', { ...bouncy, bold: false, fontSize: 6, lineHeight: 1.35,
+      ...field('Rules', 'text') }),
+    text('el-love', 'Love', [4, 78, 10, 7.2], '3', { ...bouncy, fontSize: 10.8, fill: '#ffffff', outlineColor: outline,
+      outlineWidth: 0.3, ...field('Love', 'number') }),
+    text('el-snacks', 'Snacks', [49, 78, 10, 7.2], '3', { ...bouncy, fontSize: 10.8, ...field('Snacks', 'number') }),
+  ], cards(
+    { art: 'builtin:art/cartoon/candy-kingdom', name: 'Sir Snackalot', cost: '2', type: 'Hero — Snack knight', love: '3',
+      snacks: '3', rules: 'Eat a {Sandwich}: gain +2 {Noodle Sword} this turn.\nWhen a friend is sad, give them a {Candy}.' },
+    { art: 'builtin:art/cartoon/candy-kingdom', name: 'Wanda Wiggles', cost: '3', type: 'Hero — Wizard (sort of)', love: '2',
+      snacks: '1', rules: 'Wave the {Magic Wand}: turn a villain into a {Candy} until your next turn.\n*Works most of the time.*' },
+    { art: 'builtin:art/cartoon/candy-kingdom', name: 'Packed Lunch', cost: '1', type: 'Item — Backpack', love: '1',
+      snacks: '4', rules: 'Your {Backpack} holds two snacks.\nOnce per turn, eat one: heal 1 {Bubble Heart}.' },
+  ), { background: '#b9a4ff' })
+}
+
+// ----- 9. Minimalist: sleek, one accent colour -----
+
+function minimal(): Project {
+  const ink = '#16181d'
+  const grey = '#8a8d96'
+  const clean: Partial<TextElement> = { fontFamily: 'Arial', fill: ink }
+  const stat: Partial<TextElement> = { ...clean, bold: true, fontSize: 4.5, letterSpacing: 0.1, align: 'center' }
+  return project('Minimalist', [
+    image('el-art', 'Art', [5, 15, 53, 41], 'builtin:art/minimal/sun-and-arc', 'cover', field('Art', 'image')),
+    image('el-frame', 'Frame', [0, 0, 63, 88], 'builtin:frames/minimal/light-frame', 'stretch', FRAME),
+    text('el-name', 'Card name', [5, 4, 42, 4.4], 'Name', { ...clean, bold: true, fontSize: 8.5, ...field('Name', 'text') }),
+    text('el-type', 'Type line', [5, 8.6, 42, 3], 'Type', { ...clean, fontSize: 4, letterSpacing: 0.3, uppercase: true,
+      fill: grey, ...field('Type', 'text') }),
+    text('el-cost', 'Cost', [47, 3.4, 11, 9], '2', { ...clean, fontSize: 20, align: 'right', fill: '#ff5a1f',
+      ...field('Cost', 'number') }),
+    text('el-rules', 'Rules text', [5, 61.8, 53, 19], 'Rules', { ...clean, fontSize: 5.7, lineHeight: 1.5,
+      verticalAlign: 'top', ...field('Rules', 'text') }),
+    text('el-number', 'Set number', [5, 83, 33, 2.8], '', { ...clean, fontSize: 3.7, letterSpacing: 0.2, fill: grey,
+      ...field('Set number', 'text') }),
+    text('el-power', 'Power', [39, 83, 9, 2.8], 'PWR 3', { ...stat, ...field('Power', 'text') }),
+    text('el-hp', 'HP', [48.7, 83, 9.3, 2.8], 'HP 4', { ...stat, ...field('HP', 'text') }),
+  ], cards(
+    { art: 'builtin:art/minimal/sun-and-arc', name: 'Horizon', type: 'Construct · Light', cost: '2', number: '014 / 120',
+      power: 'PWR 3', hp: 'HP 4',
+      rules: '{Circle Dot} When Horizon enters, look at the top two cards.\n{Plus} Gain 1 energy for each {Triangle} you control.' },
+    { art: 'builtin:art/minimal/sun-and-arc', name: 'Meridian', type: 'Construct · Light', cost: '4', number: '022 / 120',
+      power: 'PWR 4', hp: 'HP 5', rules: '{Arc} Your other constructs get +1 PWR.\n{Square} Can block two units each turn.' },
+    { art: 'builtin:art/minimal/sun-and-arc', name: 'Null', type: 'Signal', cost: '0', number: '001 / 120',
+      power: 'PWR 0', hp: 'HP 1', rules: '{Diamond} Cancel the next ability that targets you.' },
+  ), { background: '#f7f7f5' })
+}
+
 export const SAMPLE_PROJECTS: SampleProject[] = [
   { name: 'Blank', description: 'An empty card to design from scratch.',
     create: () => ({ template: blankTemplate(), cards: [] }) },
@@ -218,4 +386,14 @@ export const SAMPLE_PROJECTS: SampleProject[] = [
     create: ink },
   { name: 'Storybook Pastel', description: 'Cozy companions with a round art window and heart and paw stats.',
     create: storybook },
+  { name: 'Gazette', description: 'A 1930s newspaper front page: headline, photo, caption and two columns of rules.',
+    create: gazette },
+  { name: 'Comic', description: 'Classic superhero comic with a tilted art panel and a starburst cost.',
+    create: comic },
+  { name: 'Cozy Anime', description: 'Old-school slice of life with washi tape and a notebook-lined text box.',
+    create: anime },
+  { name: 'Cartoon', description: 'Wobbly outlines and candy colours, bright and goofy.',
+    create: cartoon },
+  { name: 'Minimalist', description: 'Clean and sleek with one orange accent. A dark frame is in the library too.',
+    create: minimal },
 ]
