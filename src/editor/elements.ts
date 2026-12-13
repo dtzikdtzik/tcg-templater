@@ -17,8 +17,9 @@ const LABELS: Record<ElementType, string> = {
 // Builds a new element with sensible defaults, centred on the card.
 export function createElement(type: ElementType, existing: CardElement[]): CardElement {
   const count = existing.filter((el) => el.type === type).length + 1
-  const width = type === 'text' ? 40 : 20
-  const height = type === 'text' ? 8 : 20
+  // Text boxes are wide and short, empty picture boxes a good size for art.
+  const { width, height } = type === 'text' ? { width: 40, height: 8 }
+    : type === 'image' ? { width: 40, height: 30 } : { width: 20, height: 20 }
   const base = {
     id: newId(),
     name: `${LABELS[type]} ${count}`,
@@ -119,8 +120,8 @@ export function starterTemplate(): Template {
         fill: '#fbf7ee', stroke: '#8a7a5c', strokeWidth: 0.3, cornerRadius: 1 },
       { ...base, ...text, id: newId(), type: 'text', name: 'Type line', x: 7, y: 55, width: 49, height: 4,
         text: 'Creature — Type', fontSize: 7, align: 'left', field: { name: 'Type', kind: 'text' } },
-      { ...base, ...text, id: newId(), type: 'text', name: 'Rules text', x: 7, y: 62, width: 49, height: 14,
-        text: 'Rules text goes here. When this enters play, draw a card.', fontSize: 7, align: 'left',
+      { ...base, ...text, id: newId(), type: 'text', name: 'Rules text', x: 7, y: 62, width: 49, height: 14, lineHeight: 1.15,
+        text: '**Swift.** When this enters play, draw a card.\n*A spark is all it takes.*', fontSize: 7, align: 'left',
         field: { name: 'Rules', kind: 'text' } },
       { ...base, id: newId(), type: 'image', name: 'Attack icon', x: 37, y: 78, width: 5, height: 5,
         assetId: 'builtin:icons/sword', fit: 'contain' },

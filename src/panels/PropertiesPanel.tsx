@@ -1,10 +1,16 @@
+import { type ReactNode, useMemo } from 'react'
 import type { CardElement, FieldKind, Template, TextElement } from '../editor/types'
 import type { Asset } from '../library/types'
+import { layoutText } from '../render/textLayout'
 import { AssetGrid } from './AssetGrid'
 import { CheckField, ColorField, NumberField, SelectField, TextField } from './fields'
 
-const FONTS = ['Georgia', 'Times New Roman', 'Arial', 'Verdana', 'Trebuchet MS', 'Courier New', 'Impact'] as const
+// Fonts most computers already have. A script ("cursive") font is included,
+// but it only looks right where it's installed (Windows and Mac have it).
+const FONTS = ['Georgia', 'Times New Roman', 'Palatino Linotype', 'Arial', 'Verdana', 'Trebuchet MS', 'Courier New',
+  'Impact', 'Brush Script MT'] as const
 const ALIGNS = ['left', 'center', 'right'] as const
+const VERTICAL_ALIGNS = ['top', 'middle', 'bottom'] as const
 const TEXT_FIELD_KINDS = ['text', 'number'] as const
 const FITS = ['contain', 'cover', 'stretch'] as const
 
@@ -91,7 +97,14 @@ export function PropertiesPanel({ template, selected, onTemplateChange, onElemen
             <AssetGrid assets={assets} selectedId={el.assetId}
               onPick={(asset) => onElementChange({ assetId: asset.id }, 'assetId')} />
           </div>
-          <button type="button" onClick={onUploadImage}>Upload a new picture…</button>
+          <div className="button-row">
+            <button type="button" onClick={onUploadImage}>Upload a new picture…</button>
+            <button type="button" disabled={!el.assetId} onClick={() => onElementChange({ assetId: '' }, 'assetId')}
+              title="Empty the box. It shows its name until you pick a picture.">No picture</button>
+          </div>
+          {!el.assetId && (
+            <p className="hint">No picture yet, so the box shows its name. Empty boxes are left blank in exports.</p>
+          )}
           <SelectField label="Fit" value={el.fit ?? 'contain'} options={FITS}
             onChange={(fit) => onElementChange({ fit }, 'fit')} />
           <p className="hint">Contain shows the whole picture, cover fills the box and crops, stretch distorts.</p>
@@ -142,6 +155,15 @@ function FieldProperties({ el, elements, onChange }: {
 }
 
 function TextProperties({ el, onChange }: { el: TextElement; onChange: Props['onElementChange'] }) {
+  const overflow = useMemo(() => layoutText(el).overflow, [el])
+  // A toggle button for one on/off text style, like Bold.
+  const toggle = (key: 'bold' | 'italic' | 'underline' | 'strikethrough' | 'uppercase', label: ReactNode, title: string) => (
+    <button type="button" className="style-toggle" aria-pressed={!!el[key]} title={title}
+      onClick={() => onChange({ [key]: !el[key] }, key)}>
+      {label}
+    </button>
+  )
+
   return (
     <>
       <h3>Text</h3>
@@ -149,17 +171,45 @@ function TextProperties({ el, onChange }: { el: TextElement; onChange: Props['on
         <span>Content</span>
         <textarea rows={3} value={el.text} onChange={(e) => onChange({ text: e.target.value }, 'text')} />
       </label>
+      <p className="hint">
+        Style single words by typing <code>**bold**</code>, <code>*italic*</code> or <code>__underline__</code>.
+      </p>
+      {overflow && <p className="hint warning-text">Some text doesn’t fit. Make the box taller or the text smaller.</p>}
+
+      <div className="style-toggles" role="group" aria-label="Text style">
+        {toggle('bold', <b>B</b>, 'Bold (whole text)')}
+        {toggle('italic', <i>I</i>, 'Italic (whole text)')}
+        {toggle('underline', <u>U</u>, 'Underline (whole text)')}
+        {toggle('strikethrough', <s>S</s>, 'Strike through')}
+        {toggle('uppercase', 'AA', 'ALL CAPITALS')}
+      </div>
+
       <SelectField label="Font" value={el.fontFamily as (typeof FONTS)[number]} options={FONTS}
         onChange={(fontFamily) => onChange({ fontFamily }, 'fontFamily')} />
       <div className="field-grid">
         <NumberField label="Size" value={el.fontSize} step={0.5} min={1} unit="pt"
           onChange={(fontSize) => onChange({ fontSize }, 'fontSize')} />
+        <ColorField label="Colour" value={el.fill} onChange={(fill) => onChange({ fill }, 'fill')} />
         <SelectField label="Align" value={el.align} options={ALIGNS} onChange={(align) => onChange({ align }, 'align')} />
+        <SelectField label="Vertical" value={el.verticalAlign ?? 'top'} options={VERTICAL_ALIGNS}
+          onChange={(verticalAlign) => onChange({ verticalAlign }, 'verticalAlign')} />
+        <NumberField label="Line spacing" value={el.lineHeight ?? 1} step={0.05} min={0.5} unit="×"
+          onChange={(lineHeight) => onChange({ lineHeight }, 'lineHeight')} />
+        <NumberField label="Letter spacing" value={el.letterSpacing ?? 0} step={0.05} unit="mm"
+          onChange={(letterSpacing) => onChange({ letterSpacing }, 'letterSpacing')} />
       </div>
-      <ColorField label="Colour" value={el.fill} onChange={(fill) => onChange({ fill }, 'fill')} />
-      <div className="field-row">
-        <CheckField label="Bold" value={el.bold} onChange={(bold) => onChange({ bold }, 'bold')} />
-        <CheckField label="Italic" value={el.italic} onChange={(italic) => onChange({ italic }, 'italic')} />
+
+      <h3>Effects</h3>
+      <div className="field-grid">
+        <NumberField label="Outline width" value={el.outlineWidth ?? 0} step={0.05} min={0} unit="mm"
+          onChange={(outlineWidth) => onChange({ outlineWidth }, 'outlineWidth')} />
+        <ColorField label="Outline colour" value={el.outlineColor ?? '#ffffff'}
+          onChange={(outlineColor) => onChange({ outlineColor }, 'outlineColor')} />
+        <CheckField label="Shadow" value={!!el.shadow} onChange={(shadow) => onChange({ shadow }, 'shadow')} />
+        {el.shadow && (
+          <ColorField label="Shadow colour" value={el.shadowColor ?? '#000000'}
+            onChange={(shadowColor) => onChange({ shadowColor }, 'shadowColor')} />
+        )}
       </div>
     </>
   )
