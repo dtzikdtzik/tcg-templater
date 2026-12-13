@@ -262,3 +262,50 @@ Everything on a card will be stored in **millimetres**. Pixels depend on the scr
 2. In `src/editor/elements.ts`, change the new polygon's default `sides` to 6 and `star` to `false`, so new polygons start as hexagons.
 3. Design a mana symbol: a coloured circle, a white star on top, then save it and put it in your template's cost corner. Then change the circle's colour, click *Update in asset library*, and look at your cards.
 4. Harder: add an *Opacity* setting to shapes. Konva shapes take an `opacity` from 0 to 1; you'll need to add it to the types, to `shapesFor()`, and to the Properties panel.
+
+## Step 7: Keyboard shortcuts
+
+### What you can do now
+
+- Press **?** (or the **⌨** button at the top right) to see every shortcut. The list is always up to date, because it's made from the same list that runs them.
+- Shortcuts work the same in the template designer and the asset designer. The only difference is that arrow keys nudge in smaller steps in the asset designer (0.1 mm, or 1 mm with Shift), because designs are small.
+- **Add things** with a single letter: **T** text, **R** rectangle, **E** ellipse, **P** polygon or star, **I** picture.
+- **Work on the selected element:** **Tab** / **Shift+Tab** to step through elements, arrow keys to nudge (hold **Shift** for 5 mm steps), **Ctrl+C / X / V** to copy, cut and paste (each paste lands a bit further down, so copies don't stack, and you can copy in one designer and paste in the other), **Ctrl+D** to duplicate, **Delete** to delete, **Ctrl+Shift+H** to hide, **Ctrl+Shift+L** to lock.
+- **Layers:** **Ctrl+]** brings the element forward and **Ctrl+[** sends it backward. Add **Shift** to go all the way to the front or back.
+- **Text:** **Ctrl+B / I / U** turn bold, italic and underline on or off for the whole text box. **Enter** jumps into the text box. Inside the box, select some words and press **Ctrl+B / I / U** to wrap just those words in `**`, `*` or `__`.
+- **View:** **Ctrl+=** and **Ctrl+−** zoom, **Ctrl+0** fits the card to the window, **G** shows or hides the grid and **S** turns snapping on or off.
+- **Anywhere:** **Ctrl+Z** undo, **Ctrl+Shift+Z** (or **Ctrl+Y**) redo, **Ctrl+S** save as file, **Ctrl+O** open, **Alt+1** / **Alt+2** / **Alt+3** to switch between Design, Cards and the Asset designer. (Save and Open don't apply in the asset designer, same as their buttons.)
+- Buttons show their shortcut when you hover over them.
+
+On a Mac, use **⌘ Cmd** wherever this says Ctrl, and **⌥ Option** for Alt. The app shows the Mac symbols for you.
+
+Shortcuts pause while you type in a text box, so typing "Tree" doesn't add a text, a rectangle and two ellipses. Press **Esc** to leave the box, and they work again.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/shortcuts.ts` | Reads shortcuts written like `'Mod+Shift+Z'`, checks key presses against them, and turns them into labels like "Ctrl+Shift+Z" or "⌘⇧Z". |
+| `src/editor/editorShortcuts.ts` | The shortcuts both designers share: adding, selecting, nudging, copy and paste, layers, text and view. |
+| `src/panels/ShortcutsDialog.tsx` | The pop-up list of shortcuts. |
+
+The app-wide ones (undo, save, switching tabs) are in `src/App.tsx`, under `// ----- Keyboard shortcuts -----`.
+
+### Ideas worth knowing
+
+**Describe it once, use it twice.** Each shortcut is a small object: which keys, what it's called, which heading it goes under, and a `run` function. The key listener and the pop-up list both read the same array. Before this, the shortcuts were a long chain of `if`s, and the button tooltips were typed by hand, so the two could easily drift apart. Keeping information in one place is often called a *single source of truth*.
+
+**`e.key` versus `e.code`.** When you press a key, the browser tells you two things: `e.key` is the character it types (`'z'`, `'?'`), and `e.code` is the physical key (`'KeyZ'`, `'Digit1'`). Letters use `e.key`, so Ctrl+Z follows your keyboard layout. Digits and brackets use `e.code`, because holding Shift or Alt changes what they type (on a Mac, Alt+1 types `¡`).
+
+**`preventDefault()`.** Many shortcuts already mean something to the browser: Ctrl+S saves the web page and Ctrl+O opens a file. Calling `e.preventDefault()` tells the browser "we've handled this one". A few keys, such as Ctrl+W (close tab) and Ctrl+T (new tab), belong to the browser and can't be taken over, which is why the app doesn't use them.
+
+**One list, two designers.** `useEditorShortcuts()` doesn't know whether it's working on the card template or on a design. Each designer hands it an `Editor` object: its elements, what's selected, and functions like `changeElements` and `zoom`. That's the same trick the asset designer used to reuse `CardCanvas` and `PropertiesPanel`: write the code against a small description of what it needs, not against one particular screen.
+
+**A ref to always see the latest list.** `useShortcuts` adds one key listener when the app starts. But the list of shortcuts changes on every render (for example, `enabled` depends on what's selected). The hook keeps the newest list in a *ref* (`useRef`), a box React lets you change without redrawing anything, and the listener always reads from that box.
+
+### Try this yourself
+
+1. In `src/editor/editorShortcuts.ts`, find the **Zoom to fit** shortcut and add a second way to press it: change `keys: ['Mod+0']` to `keys: ['Mod+0', 'F']`. Open the list with **?** and see it appear.
+2. Add a shortcut of your own: **H** to hide or show the selected element. Copy the "Hide / show" line, and change its keys to `['H']`.
+3. The template designer's nudge steps are 0.5 mm and 5 mm. Find `nudgeSteps: [0.5, 5]` in `src/App.tsx` and try `[1, 10]`.
+4. Harder: add **Ctrl+Shift+V**, "paste in place", which puts the copy exactly on top of the original. (Hint: in `editorShortcuts.ts`, look at how `paste()` uses `offset`, and give `paste` a parameter.)

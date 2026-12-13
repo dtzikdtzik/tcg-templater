@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ACTUAL_SIZE_PX_PER_MM, CARD_CORNER_RADIUS_MM } from '../editor/card'
 import { CardCanvas, type CanvasArea } from '../editor/CardCanvas'
+import { type Clipboard, useEditorShortcuts } from '../editor/editorShortcuts'
 import { createElement, createImageElement, duplicateElement } from '../editor/elements'
 import type { CardElement, ElementType } from '../editor/types'
 import { measureImage, newAssetId } from '../library/storage'
@@ -12,6 +13,7 @@ import { PropertiesPanel } from '../panels/PropertiesPanel'
 import { Toolbar } from '../panels/Toolbar'
 import { downloadBlob } from '../project/storage'
 import { canvasToBlob, renderDrawing } from '../render/draw'
+import { withKeys } from '../shortcuts'
 import { DesignSettings } from './DesignSettings'
 import { DesignsList } from './DesignsList'
 import type { AssetDesign } from './types'
@@ -29,6 +31,9 @@ type Props = {
   onUploadFiles: () => Promise<Asset[]>
   // Where in the top bar to put the toolbar (see the note on createPortal below).
   toolbarSlot: HTMLElement | null
+  // Copied elements, shared with the template designer.
+  clipboard: Clipboard
+  onClipboard: (clip: Clipboard) => void
 }
 
 type LeftTab = 'designs' | 'layers'
@@ -43,7 +48,8 @@ const MAX_ZOOM = 60
 // toolbar). The difference is what's being edited: a design with its own size
 // instead of the card template.
 export function AssetDesigner(props: Props) {
-  const { designs, openId, onOpen, assets, assetsById, onSaveAsset, onUploadFiles, toolbarSlot } = props
+  const { designs, openId, onOpen, assets, assetsById, onSaveAsset, onUploadFiles, toolbarSlot, clipboard, onClipboard } =
+    props
   const design = designs.present.find((d) => d.id === openId)
   const [leftTab, setLeftTab] = useState<LeftTab>(design ? 'layers' : 'designs')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -222,39 +228,28 @@ export function AssetDesigner(props: Props) {
 
   // ----- Keyboard shortcuts (the same ones as the template designer) -----
 
-  const { undo, redo } = designs
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      const target = e.target as HTMLElement
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
-      const mod = e.ctrlKey || e.metaKey
-      const key = e.key.toLowerCase()
-      if (mod && key === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) redo()
-        else undo()
-      } else if (mod && key === 'y') {
-        e.preventDefault()
-        redo()
-      } else if (mod && key === 'd') {
-        e.preventDefault()
-        duplicateSelected()
-      } else if (key === 'delete' || key === 'backspace') {
-        deleteSelected()
-      } else if (key === 'escape') {
-        setSelectedId(null)
-      } else if (selected && !selected.locked && key.startsWith('arrow')) {
-        // Designs are small, so nudges are finer than on cards.
-        e.preventDefault()
-        const step = e.shiftKey ? 1 : 0.1
-        const dx = key === 'arrowleft' ? -step : key === 'arrowright' ? step : 0
-        const dy = key === 'arrowup' ? -step : key === 'arrowdown' ? step : 0
-        updateElement(selected.id, { x: round(selected.x + dx), y: round(selected.y + dy) }, 'nudge')
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [undo, redo, selected, deleteSelected, duplicateSelected, updateElement])
+  useEditorShortcuts(
+    {
+      active: !!design,
+      elements: design?.elements ?? [],
+      selected,
+      select: setSelectedId,
+      changeElements,
+      add: addElement,
+      zoom,
+      toggleGrid: () => setShowGrid((v) => !v),
+      toggleSnap: () => setSnap((v) => !v),
+      // Designs are small, so nudges are finer than on cards.
+      nudgeSteps: [0.1, 1],
+      clipboard,
+      setClipboard: onClipboard,
+    },
+    // Undo and redo use the designs' own history.
+    [
+      { group: 'General', label: 'Undo', keys: ['Mod+Z'], run: designs.undo },
+      { group: 'General', label: 'Redo', keys: ['Mod+Shift+Z', 'Mod+Y'], run: designs.redo },
+    ],
+  )
 
   const area: CanvasArea | undefined = design && {
     width: design.width,
@@ -374,8 +369,10 @@ export function AssetDesigner(props: Props) {
               showFields={false}
             />
             <div className="panel-actions">
-              <button type="button" onClick={duplicateSelected}>Duplicate</button>
-              <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+              <button type="button" onClick={duplicateSelected} title={withKeys('Duplicate', 'Mod+D')}>Duplicate</button>
+              <button type="button" className="danger" onClick={deleteSelected} title={withKeys('Delete', 'Delete')}>
+                Delete
+              </button>
             </div>
           </>
         )}
@@ -395,10 +392,6 @@ function saveStatus(design: AssetDesign, assets: Asset[]) {
 // stretch it on a card, so small designs get extra pixels (at least 512).
 function sharpness(design: AssetDesign) {
   return Math.max(300 / 25.4, 512 / Math.max(design.width, design.height))
-}
-
-function round(value: number) {
-  return Number(value.toFixed(2))
 }
 
 function clamp(value: number, min: number, max: number) {

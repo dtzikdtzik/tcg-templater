@@ -1,7 +1,8 @@
-import { type ReactNode, useMemo } from 'react'
+import { type KeyboardEvent, type ReactNode, useMemo } from 'react'
 import type { CardElement, FieldKind, Template, TextElement } from '../editor/types'
 import type { Asset } from '../library/types'
 import { layoutText } from '../render/textLayout'
+import { formatKeys, withKeys } from '../shortcuts'
 import { AssetGrid } from './AssetGrid'
 import { CheckField, ColorField, NumberField, SelectField, TextField } from './fields'
 
@@ -10,6 +11,7 @@ import { CheckField, ColorField, NumberField, SelectField, TextField } from './f
 const FONTS = ['Georgia', 'Times New Roman', 'Palatino Linotype', 'Arial', 'Verdana', 'Trebuchet MS', 'Courier New',
   'Impact', 'Brush Script MT'] as const
 const ALIGNS = ['left', 'center', 'right'] as const
+const WORD_MARKERS: Record<string, string> = { b: '**', i: '*', u: '__' }
 const VERTICAL_ALIGNS = ['top', 'middle', 'bottom'] as const
 const TEXT_FIELD_KINDS = ['text', 'number'] as const
 const FITS = ['contain', 'cover', 'stretch'] as const
@@ -183,22 +185,37 @@ function TextProperties({ el, onChange }: { el: TextElement; onChange: Props['on
     </button>
   )
 
+  // While typing in the text box, Ctrl+B, Ctrl+I and Ctrl+U wrap the selected
+  // words in **, * or __, the same markers you could type by hand.
+  function styleWords(e: KeyboardEvent<HTMLTextAreaElement>) {
+    const mod = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey
+    const marker = mod ? WORD_MARKERS[e.key.toLowerCase()] : undefined
+    if (!marker) return
+    e.preventDefault()
+    const box = e.currentTarget
+    const { selectionStart: start, selectionEnd: end, value } = box
+    onChange({ text: value.slice(0, start) + marker + value.slice(start, end) + marker + value.slice(end) }, 'text')
+    // Once React has put the new text in the box, select the same words again.
+    requestAnimationFrame(() => box.setSelectionRange(start + marker.length, end + marker.length))
+  }
+
   return (
     <>
       <h3>Text</h3>
       <label className="field">
         <span>Content</span>
-        <textarea rows={3} value={el.text} onChange={(e) => onChange({ text: e.target.value }, 'text')} />
+        <textarea id="text-content" rows={3} value={el.text} onKeyDown={styleWords} onChange={(e) => onChange({ text: e.target.value }, 'text')} />
       </label>
       <p className="hint">
-        Style single words by typing <code>**bold**</code>, <code>*italic*</code> or <code>__underline__</code>.
+        Style single words by typing <code>**bold**</code>, <code>*italic*</code> or <code>__underline__</code>, or
+        select them and press {formatKeys('Mod+B')}, I or U.
       </p>
       {overflow && <p className="hint warning-text">Some text doesn’t fit. Make the box taller or the text smaller.</p>}
 
       <div className="style-toggles" role="group" aria-label="Text style">
-        {toggle('bold', <b>B</b>, 'Bold (whole text)')}
-        {toggle('italic', <i>I</i>, 'Italic (whole text)')}
-        {toggle('underline', <u>U</u>, 'Underline (whole text)')}
+        {toggle('bold', <b>B</b>, withKeys('Bold (whole text)', 'Mod+B'))}
+        {toggle('italic', <i>I</i>, withKeys('Italic (whole text)', 'Mod+I'))}
+        {toggle('underline', <u>U</u>, withKeys('Underline (whole text)', 'Mod+U'))}
         {toggle('strikethrough', <s>S</s>, 'Strike through')}
         {toggle('uppercase', 'AA', 'ALL CAPITALS')}
       </div>

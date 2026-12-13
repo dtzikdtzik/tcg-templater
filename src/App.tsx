@@ -8,6 +8,7 @@ import {
   duplicateElement,
   starterTemplate,
 } from './editor/elements'
+import { type Clipboard, useEditorShortcuts } from './editor/editorShortcuts'
 import { useHistory } from './editor/history'
 import { pickFiles } from './editor/storage'
 import type { CardElement, ElementType, Template } from './editor/types'
@@ -23,9 +24,11 @@ import { AssetsPanel } from './panels/AssetsPanel'
 import { FieldsPanel } from './panels/FieldsPanel'
 import { LayersPanel } from './panels/LayersPanel'
 import { PropertiesPanel } from './panels/PropertiesPanel'
+import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { Toolbar } from './panels/Toolbar'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
 import type { Card, Project } from './project/types'
+import { isTyping, type Shortcut, useShortcuts, withKeys } from './shortcuts'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
@@ -274,44 +277,52 @@ function App() {
 
   // ----- Keyboard shortcuts -----
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      // Don't steal keys while the user is typing in a text box.
-      const target = e.target as HTMLElement
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
-      // The asset designer has its own shortcuts for its own undo history.
-      if (mode === 'assets') return
+  const [showShortcuts, setShowShortcuts] = useState(false)
+  // Shared by both designers, so you can copy from one and paste in the other.
+  const [clipboard, setClipboard] = useState<Clipboard>(null)
 
-      const mod = e.ctrlKey || e.metaKey // Ctrl on Windows/Linux, Cmd on Mac
-      const key = e.key.toLowerCase()
-      if (mod && key === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) history.redo()
-        else history.undo()
-      } else if (mod && key === 'y') {
-        e.preventDefault()
-        history.redo()
-      } else if (mode !== 'design') {
-        // The shortcuts below only make sense while designing.
-      } else if (mod && key === 'd') {
-        e.preventDefault()
-        duplicateSelected()
-      } else if (key === 'delete' || key === 'backspace') {
-        deleteSelected()
-      } else if (key === 'escape') {
-        setSelectedId(null)
-      } else if (selected && !selected.locked && key.startsWith('arrow')) {
-        // Arrow keys nudge by 0.5 mm, or by 5 mm with Shift held.
-        e.preventDefault()
-        const step = e.shiftKey ? 5 : 0.5
-        const dx = key === 'arrowleft' ? -step : key === 'arrowright' ? step : 0
-        const dy = key === 'arrowup' ? -step : key === 'arrowdown' ? step : 0
-        updateElement(selected.id, { x: round(selected.x + dx), y: round(selected.y + dy) }, 'nudge')
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [history, mode, selected, deleteSelected, duplicateSelected, updateElement])
+  // The template designer's shortcuts. The asset designer turns on the same
+  // ones for itself (see AssetDesigner.tsx).
+  const designShortcuts = useEditorShortcuts({
+    active: mode === 'design',
+    elements: template.elements,
+    selected,
+    select: setSelectedId,
+    changeElements: (update, mergeKey) => change((t) => ({ ...t, elements: update(t.elements) }), mergeKey),
+    add: addElement,
+    zoom,
+    toggleGrid: () => setShowGrid((v) => !v),
+    toggleSnap: () => setSnap((v) => !v),
+    nudgeSteps: [0.5, 5],
+    clipboard,
+    setClipboard,
+  })
+
+  // The asset designer has its own undo history, so these only work elsewhere.
+  const notInAssets = mode !== 'assets'
+  const generalShortcuts: Shortcut[] = [
+    { group: 'General', label: 'Show this list', keys: ['?'], run: () => setShowShortcuts(true) },
+    { group: 'General', label: 'Undo', keys: ['Mod+Z'], enabled: notInAssets, run: history.undo },
+    { group: 'General', label: 'Redo', keys: ['Mod+Shift+Z', 'Mod+Y'], enabled: notInAssets, run: history.redo },
+    { group: 'General', label: 'Save as file', keys: ['Mod+S'], enabled: notInAssets, whileTyping: true,
+      run: () => downloadProject(history.present, assetsById) },
+    { group: 'General', label: 'Open a saved file', keys: ['Mod+O'], enabled: notInAssets, whileTyping: true,
+      run: openProject },
+    { group: 'General', label: 'Go to Design', keys: ['Alt+1'], whileTyping: true, run: () => setMode('design') },
+    { group: 'General', label: 'Go to Cards', keys: ['Alt+2'], whileTyping: true, run: () => setMode('cards') },
+    { group: 'General', label: 'Go to Asset designer', keys: ['Alt+3'], whileTyping: true,
+      run: () => setMode('assets') },
+  ]
+  // Esc also deselects (that one is in the designers' lists), but only when
+  // you're not typing. This one only leaves the text box when you are.
+  const leaveTextBox: Shortcut = {
+    group: 'General', label: 'Leave a text box', keys: ['Escape'], whileTyping: true,
+    run: (e) => isTyping(e.target) && (e.target as HTMLElement).blur(),
+  }
+
+  useShortcuts([...generalShortcuts, leaveTextBox])
+  // Everything, for the shortcuts list.
+  const shortcuts = [...generalShortcuts, ...designShortcuts, leaveTextBox]
 
   return (
     <AssetsContext.Provider value={assetsById}>
@@ -319,13 +330,16 @@ function App() {
         <header className="topbar">
           <h1>TCG Templater</h1>
           <div className="tabs mode-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'design'} onClick={() => setMode('design')}>
+            <button type="button" role="tab" aria-selected={mode === 'design'} onClick={() => setMode('design')}
+              title={withKeys('Design', 'Alt+1')}>
               Design
             </button>
-            <button type="button" role="tab" aria-selected={mode === 'cards'} onClick={() => setMode('cards')}>
+            <button type="button" role="tab" aria-selected={mode === 'cards'} onClick={() => setMode('cards')}
+              title={withKeys('Cards', 'Alt+2')}>
               Cards ({cards.length})
             </button>
-            <button type="button" role="tab" aria-selected={mode === 'assets'} onClick={() => setMode('assets')}>
+            <button type="button" role="tab" aria-selected={mode === 'assets'} onClick={() => setMode('assets')}
+              title={withKeys('Asset designer', 'Alt+3')}>
               Asset designer
             </button>
           </div>
@@ -350,9 +364,9 @@ function App() {
           ) : (
             <div className="toolbar">
               <div className="tool-group">
-                <button type="button" onClick={history.undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)">↶</button>
+                <button type="button" onClick={history.undo} disabled={!history.canUndo} title={withKeys('Undo', 'Mod+Z')}>↶</button>
                 <button type="button" onClick={history.redo} disabled={!history.canRedo}
-                  title="Redo (Ctrl+Shift+Z)">↷</button>
+                  title={withKeys('Redo', 'Mod+Shift+Z')}>↷</button>
               </div>
             </div>
           )}
@@ -360,11 +374,16 @@ function App() {
           {mode !== 'assets' && (
             <div className="tool-group">
               <button type="button" onClick={newProject}>New</button>
-              <button type="button" onClick={openProject}>Open…</button>
-              <button type="button" onClick={() => downloadProject(history.present, assetsById)}>Save as file</button>
+              <button type="button" onClick={openProject} title={withKeys('Open a saved file', 'Mod+O')}>Open…</button>
+              <button type="button" onClick={() => downloadProject(history.present, assetsById)}
+                title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
             </div>
           )}
+          <button type="button" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts">⌨</button>
         </header>
+
+        {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
 
         {mode === 'assets' && (
           <AssetDesigner
@@ -376,6 +395,8 @@ function App() {
             onSaveAsset={saveDesignedAsset}
             onUploadFiles={uploadFiles}
             toolbarSlot={toolbarSlot}
+            clipboard={clipboard}
+            onClipboard={setClipboard}
           />
         )}
 
@@ -458,8 +479,10 @@ function App() {
               />
               {selected && (
                 <div className="panel-actions">
-                  <button type="button" onClick={duplicateSelected}>Duplicate</button>
-                  <button type="button" className="danger" onClick={deleteSelected}>Delete</button>
+                  <button type="button" onClick={duplicateSelected} title={withKeys('Duplicate', 'Mod+D')}>Duplicate</button>
+                  <button type="button" className="danger" onClick={deleteSelected} title={withKeys('Delete', 'Delete')}>
+                    Delete
+                  </button>
                 </div>
               )}
             </aside>
@@ -474,10 +497,6 @@ function App() {
 function mergeAssets(current: Asset[], extra: Asset[]) {
   const known = new Set(current.map((a) => a.id))
   return [...extra.filter((a) => !known.has(a.id)), ...current]
-}
-
-function round(value: number) {
-  return Number(value.toFixed(2))
 }
 
 function clamp(value: number, min: number, max: number) {
