@@ -251,4 +251,4 @@ The shortcuts themselves are listed in `src/App.tsx`, under `// ----- Keyboard s
 1. In `src/App.tsx`, find the **Zoom to fit** shortcut and add a second way to press it: change `keys: ['Mod+0']` to `keys: ['Mod+0', 'F']`. Open the list with **?** and see it appear.
 2. Add a shortcut of your own: **H** to hide or show the selected element. Copy the "Hide / show" line, and change its keys to `['H']`.
 3. The nudge steps are 0.5 mm and 5 mm. Find `const step = e.shiftKey ? 5 : 0.5` in `nudge()` and try 1 and 10.
-4. Harder: add **Ctrl+Shift+D** to *deselect and duplicate the whole template's last element*. (Hint: you'll need `template.elements[template.elements.length - 1]` and `duplicateElement`.)
+4. Harder: add **Ctrl+Shift+V**, "paste in place", which puts the copy exactly on top of the original. (Hint: look at how `paste()` uses `offset`, and give `paste` a parameter.)
