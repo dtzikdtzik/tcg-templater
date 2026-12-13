@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CardCanvas } from '../editor/CardCanvas'
 import { pickFiles } from '../editor/storage'
 import type { Template } from '../editor/types'
 import type { Asset } from '../library/types'
+import { IconPicker } from '../panels/IconPicker'
+import { insertAtCursor } from '../panels/insertAtCursor'
 import { applyCard, cardsToRows, cardTitle, createCard, fieldElements, newCardId, rowsToCards } from '../project/cards'
 import { parseCsv, toCsv } from '../project/csv'
 import { downloadBlob } from '../project/storage'
@@ -31,6 +33,11 @@ export function CardsView(props: Props) {
   const { template, cards, assets, assetsById, selectedCardId, onSelectCard, onChangeCards } = props
   const [busy, setBusy] = useState<string | null>(null)
   const [paper, setPaper] = useState<PaperSize>('A4')
+  // The text cell you were last typing in, so "Insert icon" knows where to
+  // write. A ref, because changing it doesn't need to redraw anything...
+  const lastTextCell = useRef<{ box: HTMLTextAreaElement; cardId: string; fieldId: string } | null>(null)
+  // ...except the button, which is greyed out until there is such a cell.
+  const [hasTextCell, setHasTextCell] = useState(false)
   const fields = fieldElements(template)
   const selectedIndex = cards.findIndex((c) => c.id === selectedCardId)
   const selectedCard = cards[selectedIndex]
@@ -114,6 +121,10 @@ export function CardsView(props: Props) {
           <button type="button" onClick={addCard}>+ New card</button>
           <button type="button" onClick={duplicateCard} disabled={!selectedCard}>Duplicate</button>
           <button type="button" className="danger" onClick={deleteCard} disabled={!selectedCard}>Delete</button>
+          <IconPicker disabled={!hasTextCell} onInsert={(token) => {
+            const cell = lastTextCell.current
+            if (cell?.box.isConnected) insertAtCursor(cell.box, token, (text) => setValue(cell.cardId, cell.fieldId, text))
+          }} />
           <span className="spacer" />
           <button type="button" onClick={importCsv} title="Update or add cards from a spreadsheet">Import CSV…</button>
           <button type="button" onClick={exportCsv} disabled={cards.length === 0}
@@ -147,6 +158,10 @@ export function CardsView(props: Props) {
                           value={card.values[el.id] ?? ''}
                           assets={assets}
                           onChange={(value) => setValue(card.id, el.id, value)}
+                          onFocusText={(box) => {
+                            lastTextCell.current = { box, cardId: card.id, fieldId: el.id }
+                            setHasTextCell(true)
+                          }}
                         />
                       </td>
                     ))}
@@ -201,10 +216,16 @@ export function CardsView(props: Props) {
   )
 }
 
-type CellProps = { kind: string; value: string; assets: Asset[]; onChange: (value: string) => void }
+type CellProps = {
+  kind: string
+  value: string
+  assets: Asset[]
+  onChange: (value: string) => void
+  onFocusText: (box: HTMLTextAreaElement) => void
+}
 
 // The input inside one table cell, depending on the field's kind.
-function CellEditor({ kind, value, assets, onChange }: CellProps) {
+function CellEditor({ kind, value, assets, onChange, onFocusText }: CellProps) {
   if (kind === 'image') {
     return (
       <select value={value} onChange={(e) => onChange(e.target.value)}>
@@ -218,5 +239,6 @@ function CellEditor({ kind, value, assets, onChange }: CellProps) {
   if (kind === 'number') {
     return <input type="number" value={value} onChange={(e) => onChange(e.target.value)} />
   }
-  return <textarea rows={1} value={value} onChange={(e) => onChange(e.target.value)} />
+  return <textarea rows={1} value={value} onChange={(e) => onChange(e.target.value)}
+    onFocus={(e) => onFocusText(e.currentTarget)} />
 }

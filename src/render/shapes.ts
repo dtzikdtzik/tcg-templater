@@ -1,6 +1,8 @@
 import type Konva from 'konva'
 import type { CardElement, ImageElement, PolygonElement, TextElement } from '../editor/types'
-import { baselineOffset, fontStyleOf, layoutText } from './textLayout'
+import type { Asset } from '../library/types'
+import { iconFinder } from './icons'
+import { baselineOffset, fontStyleOf, ICON_SCALE, layoutText } from './textLayout'
 
 // The one place that decides how each element is drawn. It returns plain
 // descriptions ("a rectangle with these settings") rather than drawing
@@ -13,10 +15,13 @@ export type ShapeSpec =
   | { kind: 'text'; attrs: Konva.TextConfig }
   | { kind: 'image'; attrs: Konva.ImageConfig }
 
-// `image` is the loaded picture for image elements. `placeholders` decides
-// whether an image element with no picture shows a dashed box (in the editor)
-// or nothing at all (in exports).
-export function shapesFor(el: CardElement, image: HTMLImageElement | undefined, placeholders: boolean): ShapeSpec[] {
+// The pictures an element may need: the asset library (to look up icon names
+// in text) and the pictures that have finished loading, by asset id.
+export type Pictures = { assets: Map<string, Asset>; images: Map<string, HTMLImageElement> }
+
+// `placeholders` decides whether an image element with no picture shows a
+// dashed box (in the editor) or nothing at all (in exports).
+export function shapesFor(el: CardElement, pictures: Pictures, placeholders: boolean): ShapeSpec[] {
   switch (el.type) {
     case 'rect':
       return [{
@@ -56,9 +61,9 @@ export function shapesFor(el: CardElement, image: HTMLImageElement | undefined, 
         },
       }]
     case 'text':
-      return textShapes(el)
+      return textShapes(el, pictures)
     case 'image':
-      return imageShapes(el, image, placeholders)
+      return imageShapes(el, pictures.images.get(el.assetId), placeholders)
   }
 }
 
@@ -83,12 +88,7 @@ function imageShapes(el: ImageElement, image: HTMLImageElement | undefined, plac
   const hitBox: ShapeSpec = { kind: 'rect', attrs: { width, height, fill: 'rgba(0, 0, 0, 0)' } }
   const ratio = image.naturalWidth / image.naturalHeight
 
-  if ((el.fit ?? 'contain') === 'contain') {
-    // Shrink the picture until it fits, then centre it in the box.
-    const w = Math.min(width, height * ratio)
-    const h = w / ratio
-    return [hitBox, { kind: 'image', attrs: { image, x: (width - w) / 2, y: (height - h) / 2, width: w, height: h } }]
-  }
+  if ((el.fit ?? 'contain') === 'contain') return [hitBox, containedImage(image, 0, 0, width, height)]
 
   if (el.fit === 'cover') {
     // Fill the whole box, cutting off ("cropping") what sticks out of the
@@ -103,10 +103,19 @@ function imageShapes(el: ImageElement, image: HTMLImageElement | undefined, plac
   return [{ kind: 'image', attrs: { image, width, height } }]
 }
 
+// The picture shrunk until it fits the box, keeping its shape, and centred.
+function containedImage(image: HTMLImageElement, x: number, y: number, width: number, height: number): ShapeSpec {
+  const ratio = image.naturalWidth / image.naturalHeight
+  const w = Math.min(width, height * ratio)
+  const h = w / ratio
+  return { kind: 'image', attrs: { image, x: x + (width - w) / 2, y: y + (height - h) / 2, width: w, height: h } }
+}
+
 // Text is drawn as one Konva Text per styled piece, placed by layoutText().
-// Underlines and strike-throughs are thin rectangles drawn alongside.
-function textShapes(el: TextElement): ShapeSpec[] {
-  const { runs, lineHeight, fontSize } = layoutText(el)
+// Underlines and strike-throughs are thin rectangles drawn alongside, and
+// icons are small pictures.
+function textShapes(el: TextElement, { assets, images }: Pictures): ShapeSpec[] {
+  const { runs, lineHeight, fontSize } = layoutText(el, iconFinder(assets))
   const outline = (el.outlineWidth ?? 0) > 0
   const shadow: Konva.ShapeConfig = el.shadow
     ? { shadowColor: el.shadowColor ?? '#000000', shadowBlur: fontSize * 0.25, shadowOpacity: 0.6,
@@ -117,7 +126,17 @@ function textShapes(el: TextElement): ShapeSpec[] {
   const baseline = baselineOffset(el, fontSize, lineHeight)
   const thickness = Math.max(0.1, fontSize * 0.06)
 
+  // Icons sit centred on the middle of the capital letters, like a word would.
+  const iconSize = fontSize * ICON_SCALE
+  const iconTop = baseline - fontSize * 0.35 - iconSize / 2
+
   for (const run of runs) {
+    if (run.icon) {
+      // Until the picture has loaded (or if it's missing) the space stays empty.
+      const image = images.get(run.icon)
+      if (image) shapes.push(containedImage(image, run.x + (run.width - iconSize) / 2, run.y + iconTop, iconSize, iconSize))
+      continue
+    }
     shapes.push({
       kind: 'text',
       attrs: {

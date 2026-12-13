@@ -1,5 +1,6 @@
 import { parseTemplate, TEMPLATE_VERSION } from '../editor/storage'
 import type { Asset } from '../library/types'
+import { iconsInText } from '../render/icons'
 import type { Project } from './types'
 
 // The project (template + cards) is autosaved in localStorage. Earlier
@@ -39,13 +40,18 @@ export function parseProject(text: string): LoadedProject {
 }
 
 // Saves the project as a .json file, including the uploaded pictures that the
-// template or any card uses, so the file works on another computer.
+// template or any card uses (as pictures, or as icons in text), so the file
+// works on another computer.
 export function downloadProject(project: Project, library: Map<string, Asset>) {
   const used = new Set<string>()
   for (const el of project.template.elements) {
     if (el.type === 'image') {
       used.add(el.assetId)
       for (const card of project.cards) used.add(card.values[el.id] ?? '')
+    }
+    if (el.type === 'text') {
+      const texts = [el.text, ...project.cards.map((card) => card.values[el.id] ?? '')]
+      for (const text of texts) iconsInText(text, library).forEach((id) => used.add(id))
     }
   }
   const assets = [...used].map((id) => library.get(id)).filter((a) => a && !a.builtIn)

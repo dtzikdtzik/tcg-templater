@@ -1,6 +1,7 @@
 import Konva from 'konva'
 import type { CardElement } from '../editor/types'
 import type { Asset } from '../library/types'
+import { assetIdsFor } from './icons'
 import { shapesFor, type ShapeSpec } from './shapes'
 
 // Drawing elements off-screen into a picture. Card exports (exportCards.ts)
@@ -38,8 +39,7 @@ export async function renderDrawing(drawing: Drawing, assets: Map<string, Asset>
   for (const el of drawing.elements) {
     if (el.hidden) continue
     const group = new Konva.Group({ x: el.x, y: el.y, rotation: el.rotation })
-    const image = el.type === 'image' ? images.get(el.assetId) : undefined
-    for (const spec of shapesFor(el, image, false)) group.add(createNode(spec))
+    for (const spec of shapesFor(el, { assets, images }, false)) group.add(createNode(spec))
     layer.add(group)
   }
 
@@ -65,9 +65,10 @@ function createNode(spec: ShapeSpec): Konva.Shape {
   }
 }
 
-// Loads every picture the elements use, and waits until they're all ready.
+// Loads every picture the elements use (including icons in text), and waits
+// until they're all ready.
 async function loadImages(elements: CardElement[], assets: Map<string, Asset>) {
-  const ids = new Set(elements.map((el) => (el.type === 'image' ? el.assetId : '')).filter(Boolean))
+  const ids = new Set(elements.flatMap((el) => assetIdsFor(el, assets)))
   const loaded = new Map<string, HTMLImageElement>()
   await Promise.all(
     [...ids].map(async (id) => {

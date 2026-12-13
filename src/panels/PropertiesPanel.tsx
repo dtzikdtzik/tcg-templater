@@ -1,10 +1,14 @@
-import { type KeyboardEvent, type ReactNode, useMemo } from 'react'
+import { type KeyboardEvent, type ReactNode, useContext, useMemo, useRef } from 'react'
 import type { CardElement, FieldKind, Template, TextElement } from '../editor/types'
+import { AssetsContext } from '../library/AssetsContext'
 import type { Asset } from '../library/types'
+import { iconFinder } from '../render/icons'
 import { layoutText } from '../render/textLayout'
 import { formatKeys, withKeys } from '../shortcuts'
 import { AssetGrid } from './AssetGrid'
 import { CheckField, ColorField, NumberField, SelectField, TextField } from './fields'
+import { IconPicker } from './IconPicker'
+import { insertAtCursor } from './insertAtCursor'
 
 // Fonts most computers already have. A script ("cursive") font is included,
 // but it only looks right where it's installed (Windows and Mac have it).
@@ -176,7 +180,9 @@ function FieldProperties({ el, elements, onChange }: {
 }
 
 function TextProperties({ el, onChange }: { el: TextElement; onChange: Props['onElementChange'] }) {
-  const overflow = useMemo(() => layoutText(el).overflow, [el])
+  const assetsById = useContext(AssetsContext)
+  const overflow = useMemo(() => layoutText(el, iconFinder(assetsById)).overflow, [el, assetsById])
+  const textBox = useRef<HTMLTextAreaElement>(null)
   // A toggle button for one on/off text style, like Bold.
   const toggle = (key: 'bold' | 'italic' | 'underline' | 'strikethrough' | 'uppercase', label: ReactNode, title: string) => (
     <button type="button" className="style-toggle" aria-pressed={!!el[key]} title={title}
@@ -204,12 +210,15 @@ function TextProperties({ el, onChange }: { el: TextElement; onChange: Props['on
       <h3>Text</h3>
       <label className="field">
         <span>Content</span>
-        <textarea id="text-content" rows={3} value={el.text} onKeyDown={styleWords} onChange={(e) => onChange({ text: e.target.value }, 'text')} />
+        <textarea id="text-content" ref={textBox} rows={3} value={el.text} onKeyDown={styleWords} onChange={(e) => onChange({ text: e.target.value }, 'text')} />
       </label>
       <p className="hint">
         Style single words by typing <code>**bold**</code>, <code>*italic*</code> or <code>__underline__</code>, or
-        select them and press {formatKeys('Mod+B')}, I or U.
+        select them and press {formatKeys('Mod+B')}, I or U. Write an asset’s name in curly brackets, like{' '}
+        <code>{'{Flame}'}</code>, to show it as an icon.
       </p>
+      <IconPicker onInsert={(token) => textBox.current &&
+        insertAtCursor(textBox.current, token, (text) => onChange({ text }, 'text'))} />
       {overflow && <p className="hint warning-text">Some text doesn’t fit. Make the box taller or the text smaller.</p>}
 
       <div className="style-toggles" role="group" aria-label="Text style">
