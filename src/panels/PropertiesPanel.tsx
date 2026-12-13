@@ -5,7 +5,7 @@ import type { Asset } from '../library/types'
 import { iconFinder } from '../render/icons'
 import { layoutText } from '../render/textLayout'
 import { formatKeys, withKeys } from '../shortcuts'
-import { AssetGrid } from './AssetGrid'
+import { GroupedAssetGrid } from './AssetGrid'
 import { CheckField, ColorField, NumberField, SelectField, TextField } from './fields'
 import { IconPicker } from './IconPicker'
 import { insertAtCursor } from './insertAtCursor'
@@ -15,6 +15,7 @@ import { insertAtCursor } from './insertAtCursor'
 const FONTS = ['Georgia', 'Times New Roman', 'Palatino Linotype', 'Arial', 'Verdana', 'Trebuchet MS', 'Courier New',
   'Impact', 'Brush Script MT'] as const
 const ALIGNS = ['left', 'center', 'right'] as const
+const ORIENTATIONS = ['Portrait', 'Landscape'] as const
 const WORD_MARKERS: Record<string, string> = { b: '**', i: '*', u: '__' }
 const VERTICAL_ALIGNS = ['top', 'middle', 'bottom'] as const
 const TEXT_FIELD_KINDS = ['text', 'number'] as const
@@ -45,6 +46,9 @@ export function PropertiesPanel(props: Props) {
           value={template.background}
           onChange={(background) => onTemplateChange({ background }, 'background')}
         />
+        <SelectField label="Card" value={template.landscape ? 'Landscape' : 'Portrait'} options={ORIENTATIONS}
+          onChange={(o) => onTemplateChange({ landscape: o === 'Landscape' }, 'landscape')} />
+        <p className="hint">Portrait cards are 63 × 88 mm, landscape ones 88 × 63 mm.</p>
         <p className="hint">Select an element on the card or in Layers to edit it.</p>
       </>
     )
@@ -135,7 +139,7 @@ export function PropertiesPanel(props: Props) {
         <>
           <h3>Picture</h3>
           <div className="picker">
-            <AssetGrid assets={assets} selectedId={el.assetId}
+            <GroupedAssetGrid assets={assets} selectedId={el.assetId}
               onPick={(asset) => onElementChange({ assetId: asset.id }, 'assetId')} />
           </div>
           <div className="button-row">

@@ -386,3 +386,37 @@ This is meant for quick drafts and small fixes. For detailed art, a real drawing
 2. Draw a wobbly line with smoothing 0, then select it and raise *Smoothing* to 1. Compare.
 3. In `drawTools.tsx`, change `2 / pixelsPerMm` to `10 / pixelsPerMm` and draw a circle. What happens, and why?
 4. Harder: make the eraser also remove rectangles and ellipses. Look at the `erase()` function.
+
+## Step 10: Sample styles, sample projects and landscape cards
+
+### What you can do now
+
+- The asset library has four new art styles, each with six icons, a card frame and a piece of sample art: **Gilded Arcana**, **Neon Circuit**, **Ink & Woodcut** and **Storybook Pastel**. Inside each library section they sit under small headings, after the original **Basic** samples. There's a new **Sample art** section too.
+- The new icons work in text like the others: type `{Sun}`, `{Chip}`, `{Candle}` or `{Teacup}`.
+- **New…** now opens a picker. Start from a blank card, the old starter frame, or one of four sample projects. Each sample comes with a finished template and three or four example cards. It replaces what you have open, but Ctrl+Z brings it back.
+- With nothing selected, Properties has a new **Card** setting: *Portrait* (63 × 88 mm) or *Landscape* (88 × 63 mm). Exports and print sheets follow it; a landscape A4 sheet holds 8 cards.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/library/samples/<section>/<style>/` | The new SVG files, one folder per style. |
+| `src/project/samples.ts` | The sample projects, written as code. |
+| `src/panels/NewProjectDialog.tsx` | The "Start a new project" picker. |
+
+`cardSize()` in `editor/card.ts` is now the one place that knows how big a card is. The canvas, exports and "add picture" all ask it instead of using 63 × 88 directly.
+
+### Ideas worth knowing
+
+**Frames with windows.** Each sample frame is one picture that covers the whole card, with see-through holes (the art window). The art goes in the layer *under* the frame, so the frame trims it to whatever shape the window is: an arch, a circle, a whole card. That's why the Storybook art looks round even though picture boxes are always rectangles.
+
+**The frame can be a field.** In the Gilded sample, the frame is an image field. Each card picks the sapphire or crimson frame in the Cards table, so one template covers two card types.
+
+**SVG is text.** Open any file in `src/library/samples/` in a text editor. The shapes are written out as `<path>`, `<circle>` and `<rect>` tags, with colours as `#rrggbb`. You can change a colour there and reload the app.
+
+### Try this yourself
+
+1. In `src/library/samples/icons/gilded/sun.svg`, change the gold `#e8b84a` to `#e85a4a`. What changes in the library?
+2. Start from the Neon Circuit sample, open the Cards tab, and add a card. Write `{Energy}{Energy}` in its rules.
+3. In `src/project/samples.ts`, add a fifth card to the Storybook sample. Then pick it from **New…**.
+4. Harder: make your own style folder (say `samples/icons/pixel/`) and give it a nice name in `STYLES` in `src/library/builtins.ts`.

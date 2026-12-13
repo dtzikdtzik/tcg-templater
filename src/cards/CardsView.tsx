@@ -209,7 +209,8 @@ export function CardsView(props: Props) {
           </div>
         </div>
         <p className="hint">
-          {busy ?? 'PNGs are 300 dpi (744 × 1039 px). PDF sheets fit 9 cards per page at real size, with crop marks.'}
+          {busy ?? `PNGs are 300 dpi (${template.landscape ? '1039 × 744' : '744 × 1039'} px). PDF sheets fit as many cards`
+            + ' per page as they can at real size, with crop marks.'}
         </p>
       </aside>
     </>

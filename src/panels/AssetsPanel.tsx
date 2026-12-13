@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { isImageFile } from '../library/storage'
 import type { Asset, AssetCategory } from '../library/types'
-import { AssetGrid } from './AssetGrid'
+import { GroupedAssetGrid } from './AssetGrid'
 
 type Props = {
   assets: Asset[]
@@ -18,6 +18,7 @@ const SECTIONS: { category: AssetCategory; title: string }[] = [
   { category: 'uploads', title: 'My uploads' },
   { category: 'icons', title: 'Icons' },
   { category: 'frames', title: 'Frames and backgrounds' },
+  { category: 'art', title: 'Sample art' },
 ]
 
 // The asset library: search, upload, and click or drag a picture onto the card.
@@ -59,7 +60,7 @@ export function AssetsPanel(props: Props) {
         return (
           <section key={category}>
             <h3>{title}</h3>
-            <AssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete}
+            <GroupedAssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete}
               onEditDesign={onEditDesign} onSetCode={onSetCode} />
           </section>
         )

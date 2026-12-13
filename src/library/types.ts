@@ -1,5 +1,6 @@
 // An asset is a picture you can place on cards: an icon, a frame, artwork...
-export type AssetCategory = 'icons' | 'frames' | 'uploads'
+// 'art' holds the sample illustrations; your own pictures go in 'uploads'.
+export type AssetCategory = 'icons' | 'frames' | 'art' | 'uploads'
 
 export type Asset = {
   id: string
@@ -16,4 +17,6 @@ export type Asset = {
   // An optional short code for writing this picture into text, like {R}.
   // See render/icons.ts.
   code?: string
+  // Built-in samples are grouped by art style, like "Gilded Arcana".
+  group?: string
 }

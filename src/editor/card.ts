@@ -4,6 +4,14 @@
 export const CARD_WIDTH_MM = 63
 export const CARD_HEIGHT_MM = 88
 
+// A template can turn the card on its side (88 × 63 mm), for things like
+// locations or quests. Everything that needs the card's size asks this.
+export function cardSize(template: { landscape?: boolean }): { width: number; height: number } {
+  return template.landscape
+    ? { width: CARD_HEIGHT_MM, height: CARD_WIDTH_MM }
+    : { width: CARD_WIDTH_MM, height: CARD_HEIGHT_MM }
+}
+
 // Rounded corners, also in mm (most printed cards use about 3 mm).
 export const CARD_CORNER_RADIUS_MM = 3
 

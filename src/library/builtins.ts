@@ -3,22 +3,40 @@ import type { Asset, AssetCategory } from './types'
 // `import.meta.glob` is a Vite feature: it finds every file matching the
 // pattern at build time and gives us each file's URL. Adding a sample asset is
 // as simple as dropping an .svg or .png into one of the samples/ folders.
-const files = import.meta.glob('./samples/*/*.{svg,png,jpg,webp}', {
+// The `**` also finds files one folder deeper: samples/icons/gilded/sun.svg
+// is the "Sun" icon in the Gilded Arcana style.
+const files = import.meta.glob('./samples/**/*.{svg,png,jpg,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>
 
+// The display names of the style folders. Files straight in a category
+// folder (like samples/icons/flame.svg) are in the "Basic" group.
+const STYLES: Record<string, string> = {
+  gilded: 'Gilded Arcana',
+  neon: 'Neon Circuit',
+  ink: 'Ink & Woodcut',
+  storybook: 'Storybook Pastel',
+}
+
+// The order groups are listed in: Basic first, then the styles above.
+export const GROUP_ORDER = ['Basic', ...Object.values(STYLES)]
+
 export const BUILT_IN_ASSETS: Asset[] = Object.entries(files).map(([path, url]) => {
-  // "./samples/icons/cost-badge.svg" -> folder "icons", file "cost-badge"
-  const [, , folder, file] = path.split('/')
+  // "./samples/icons/cost-badge.svg"   -> folder "icons", no style
+  // "./samples/icons/gilded/sun.svg"   -> folder "icons", style "gilded"
+  const [, , folder, ...rest] = path.split('/')
+  const file = rest.pop()!
+  const style = rest[0]
   const base = file.replace(/\.\w+$/, '')
   return {
-    id: `builtin:${folder}/${base}`,
+    id: style ? `builtin:${folder}/${style}/${base}` : `builtin:${folder}/${base}`,
     name: titleCase(base),
     category: folder as AssetCategory,
     src: url,
     builtIn: true,
+    group: style ? (STYLES[style] ?? titleCase(style)) : 'Basic',
   }
 })
 

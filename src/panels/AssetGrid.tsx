@@ -1,3 +1,4 @@
+import { GROUP_ORDER } from '../library/builtins'
 import type { Asset } from '../library/types'
 
 type Props = {
@@ -49,5 +50,29 @@ export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEd
         </li>
       ))}
     </ul>
+  )
+}
+
+// The same grid, split under small headings by art style ("Basic",
+// "Gilded Arcana", ...). Pictures without a group (your uploads) come first,
+// with no heading. With only one group there are no headings at all.
+export function GroupedAssetGrid(props: Props) {
+  const groups = new Map<string, Asset[]>()
+  for (const asset of props.assets) {
+    const name = asset.group ?? ''
+    groups.set(name, [...(groups.get(name) ?? []), asset])
+  }
+  const order = (name: string) => (name === '' ? -1 : GROUP_ORDER.indexOf(name) + 1 || GROUP_ORDER.length + 1)
+  const sorted = [...groups].sort(([a], [b]) => order(a) - order(b))
+  if (sorted.length < 2) return <AssetGrid {...props} />
+  return (
+    <>
+      {sorted.map(([name, assets]) => (
+        <div key={name} className="asset-group">
+          {name && <h4>{name}</h4>}
+          <AssetGrid {...props} assets={assets} />
+        </div>
+      ))}
+    </>
   )
 }

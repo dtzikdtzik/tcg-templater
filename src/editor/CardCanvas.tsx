@@ -1,7 +1,7 @@
 import type Konva from 'konva'
 import { type DragEvent, type ReactNode, useEffect, useRef } from 'react'
 import { Group, Layer, Line, Rect, Stage, Transformer } from 'react-konva'
-import { CARD_CORNER_RADIUS_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM, SAFE_MARGIN_MM } from './card'
+import { CARD_CORNER_RADIUS_MM, cardSize, SAFE_MARGIN_MM } from './card'
 import { ElementNode } from './ElementNode'
 import { snapTo } from './snap'
 import type { CardElement, Template } from './types'
@@ -18,11 +18,9 @@ export type CanvasArea = {
   safeArea: boolean
 }
 
-const CARD_AREA: CanvasArea = {
-  width: CARD_WIDTH_MM,
-  height: CARD_HEIGHT_MM,
-  cornerRadius: CARD_CORNER_RADIUS_MM,
-  safeArea: true,
+// The card itself, portrait or landscape.
+function cardArea(template: { landscape?: boolean }): CanvasArea {
+  return { ...cardSize(template), cornerRadius: CARD_CORNER_RADIUS_MM, safeArea: true }
 }
 
 export type Point = { x: number; y: number }
@@ -45,7 +43,7 @@ export type CanvasTool = {
 
 type Props = {
   // An empty background ('') is see-through, shown as a checkerboard.
-  template: Pick<Template, 'background' | 'elements'>
+  template: Pick<Template, 'background' | 'elements' | 'landscape'>
   area?: CanvasArea
   pixelsPerMm: number
   // A read-only canvas just shows the card: no selecting, dragging or grid.
@@ -70,7 +68,7 @@ const ignore = () => {}
 // pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
 export function CardCanvas(props: Props) {
   const { template, pixelsPerMm, readOnly = false, selectedId = null, showGrid = false, gridStep = 1, snap = false } = props
-  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = CARD_AREA, tool } = props
+  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = cardArea(props.template), tool } = props
   const { width, height, cornerRadius } = area
   const stageRef = useRef<Konva.Stage>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
