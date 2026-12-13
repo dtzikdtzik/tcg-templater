@@ -7,13 +7,15 @@ type Props = {
   // When given, uploads show small rename (✎) and delete (✕) buttons.
   onDelete?: (asset: Asset) => void
   onRename?: (asset: Asset) => void
+  // When given, pictures made in the asset designer show an edit (🎨) button.
+  onEditDesign?: (asset: Asset) => void
 }
 
 // The MIME type we use to say "this drag is carrying an asset id".
 export const ASSET_DRAG_TYPE = 'application/x-tcg-asset'
 
 // A grid of picture thumbnails. Tiles can be clicked, or dragged onto the card.
-export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename }: Props) {
+export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEditDesign }: Props) {
   const editable = (asset: Asset) => !asset.builtIn && onDelete && onRename
   return (
     <ul className="asset-grid">
@@ -32,6 +34,9 @@ export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename }: Pr
           </button>
           {editable(asset) && (
             <span className="asset-actions">
+              {asset.designId && onEditDesign && (
+                <button type="button" title="Edit in the asset designer" onClick={() => onEditDesign(asset)}>🎨</button>
+              )}
               <button type="button" title="Rename" onClick={() => onRename!(asset)}>✎</button>
               <button type="button" title="Delete" className="danger" onClick={() => onDelete!(asset)}>✕</button>
             </span>

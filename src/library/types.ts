@@ -10,4 +10,7 @@ export type Asset = {
   src: string
   // Built-in samples can't be renamed or deleted.
   builtIn: boolean
+  // Set when the picture was drawn in the asset designer: which design it
+  // came from, so you can open it there again and change it.
+  designId?: string
 }

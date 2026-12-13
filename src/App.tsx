@@ -12,6 +12,8 @@ import { useHistory } from './editor/history'
 import { pickFiles } from './editor/storage'
 import type { CardElement, ElementType, Template } from './editor/types'
 import { CardsView } from './cards/CardsView'
+import { AssetDesigner } from './designer/AssetDesigner'
+import { useDesigns } from './designer/useDesigns'
 import { AssetsContext } from './library/AssetsContext'
 import { BUILT_IN_ASSETS } from './library/builtins'
 import { IMAGE_TYPES, isImageFile, loadLibrary, measureImage, readAssetFile, saveLibrary } from './library/storage'
@@ -27,7 +29,7 @@ import type { Card, Project } from './project/types'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
-type Mode = 'design' | 'cards'
+type Mode = 'design' | 'cards' | 'assets'
 
 const MIN_ZOOM = 2
 const MAX_ZOOM = 24
@@ -60,6 +62,12 @@ function App() {
 
   const [mode, setMode] = useState<Mode>('design')
   const [selectedCardId, setSelectedCardId] = useState<string | null>(cards[0]?.id ?? null)
+
+  // The asset designer's designs live here, so they stay put when you switch tabs.
+  const designs = useDesigns()
+  const [openDesignId, setOpenDesignId] = useState<string | null>(null)
+  // A spot in the top bar where the asset designer puts its toolbar.
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null)
 
   // The asset library: built-in samples plus your uploads.
   const [uploads, setUploads] = useState<Asset[]>([])
@@ -150,6 +158,20 @@ function App() {
     if (!selected || selected.type !== 'image') return
     const [asset] = await uploadFiles()
     if (asset) updateElement(selected.id, { assetId: asset.id })
+  }
+
+  // A picture saved from the asset designer: new, or replacing an older save.
+  function saveDesignedAsset(asset: Asset) {
+    setUploads((current) =>
+      current.some((a) => a.id === asset.id)
+        ? current.map((a) => (a.id === asset.id ? asset : a))
+        : [asset, ...current],
+    )
+  }
+
+  function editDesign(asset: Asset) {
+    setOpenDesignId(asset.designId ?? null)
+    setMode('assets')
   }
 
   function renameAsset(asset: Asset) {
@@ -257,6 +279,8 @@ function App() {
       // Don't steal keys while the user is typing in a text box.
       const target = e.target as HTMLElement
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+      // The asset designer has its own shortcuts for its own undo history.
+      if (mode === 'assets') return
 
       const mod = e.ctrlKey || e.metaKey // Ctrl on Windows/Linux, Cmd on Mac
       const key = e.key.toLowerCase()
@@ -291,7 +315,7 @@ function App() {
 
   return (
     <AssetsContext.Provider value={assetsById}>
-      <div className={mode === 'design' ? 'app' : 'app cards-mode'}>
+      <div className={mode === 'cards' ? 'app cards-mode' : 'app'}>
         <header className="topbar">
           <h1>TCG Templater</h1>
           <div className="tabs mode-tabs" role="tablist">
@@ -301,8 +325,13 @@ function App() {
             <button type="button" role="tab" aria-selected={mode === 'cards'} onClick={() => setMode('cards')}>
               Cards ({cards.length})
             </button>
+            <button type="button" role="tab" aria-selected={mode === 'assets'} onClick={() => setMode('assets')}>
+              Asset designer
+            </button>
           </div>
-          {mode === 'design' ? (
+          {mode === 'assets' ? (
+            <div className="toolbar-slot" ref={setToolbarSlot} />
+          ) : mode === 'design' ? (
             <Toolbar
               onAdd={addElement}
               onUndo={history.undo}
@@ -327,12 +356,28 @@ function App() {
               </div>
             </div>
           )}
-          <div className="tool-group">
-            <button type="button" onClick={newProject}>New</button>
-            <button type="button" onClick={openProject}>Open…</button>
-            <button type="button" onClick={() => downloadProject(history.present, assetsById)}>Save as file</button>
-          </div>
+          {/* These work on the card project, so they're hidden in the asset designer. */}
+          {mode !== 'assets' && (
+            <div className="tool-group">
+              <button type="button" onClick={newProject}>New</button>
+              <button type="button" onClick={openProject}>Open…</button>
+              <button type="button" onClick={() => downloadProject(history.present, assetsById)}>Save as file</button>
+            </div>
+          )}
         </header>
+
+        {mode === 'assets' && (
+          <AssetDesigner
+            designs={designs}
+            openId={openDesignId}
+            onOpen={setOpenDesignId}
+            assets={allAssets}
+            assetsById={assetsById}
+            onSaveAsset={saveDesignedAsset}
+            onUploadFiles={uploadFiles}
+            toolbarSlot={toolbarSlot}
+          />
+        )}
 
         {mode === 'cards' && (
           <CardsView
@@ -374,6 +419,7 @@ function App() {
                   onPickFiles={uploadFiles}
                   onRename={renameAsset}
                   onDelete={deleteAsset}
+                  onEditDesign={editDesign}
                 />
               )}
               {leftTab === 'fields' && (
