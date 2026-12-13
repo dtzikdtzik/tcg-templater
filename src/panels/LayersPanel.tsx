@@ -8,7 +8,7 @@ type Props = {
   onMove: (id: string, direction: 'up' | 'down') => void
 }
 
-const ICONS = { rect: '▭', ellipse: '◯', polygon: '⬠', text: 'T', image: '🖼' }
+const ICONS = { rect: '▭', ellipse: '◯', polygon: '⬠', path: '✎', text: 'T', image: '🖼' }
 
 // Lists every element, topmost first (the reverse of drawing order),
 // the way Canva, Figma and Photoshop show layers.

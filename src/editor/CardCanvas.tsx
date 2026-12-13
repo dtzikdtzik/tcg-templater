@@ -1,5 +1,5 @@
 import type Konva from 'konva'
-import { type DragEvent, useEffect, useRef } from 'react'
+import { type DragEvent, type ReactNode, useEffect, useRef } from 'react'
 import { Group, Layer, Line, Rect, Stage, Transformer } from 'react-konva'
 import { CARD_CORNER_RADIUS_MM, CARD_HEIGHT_MM, CARD_WIDTH_MM, SAFE_MARGIN_MM } from './card'
 import { ElementNode } from './ElementNode'
@@ -25,6 +25,24 @@ const CARD_AREA: CanvasArea = {
   safeArea: true,
 }
 
+export type Point = { x: number; y: number }
+
+// A tool that takes over the mouse, like the asset designer's pen. While one
+// is active, pressing and dragging on the canvas goes to the tool instead of
+// selecting and moving elements. Positions are in mm from the top-left corner.
+export type CanvasTool = {
+  // The mouse pointer's look, e.g. 'crosshair'.
+  cursor: string
+  // `elementId` is the element under the pointer, if any. `shift` says
+  // whether Shift is held.
+  onDown: (at: Point, elementId: string | null, shift: boolean) => void
+  // Only called while the mouse button is held down.
+  onMove: (at: Point, elementId: string | null, shift: boolean) => void
+  onUp: () => void
+  // Extra shapes to show on top, like the line being drawn right now.
+  preview?: ReactNode
+}
+
 type Props = {
   // An empty background ('') is see-through, shown as a checkerboard.
   template: Pick<Template, 'background' | 'elements'>
@@ -40,6 +58,7 @@ type Props = {
   onChange?: (id: string, patch: Partial<CardElement>) => void
   // Something (an asset, or files) was dropped on the card at this point, in mm.
   onDrop?: (data: DataTransfer, at: { x: number; y: number }) => void
+  tool?: CanvasTool
 }
 
 const ignore = () => {}
@@ -51,7 +70,7 @@ const ignore = () => {}
 // pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
 export function CardCanvas(props: Props) {
   const { template, pixelsPerMm, readOnly = false, selectedId = null, showGrid = false, gridStep = 1, snap = false } = props
-  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = CARD_AREA } = props
+  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = CARD_AREA, tool } = props
   const { width, height, cornerRadius } = area
   const stageRef = useRef<Konva.Stage>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
@@ -63,12 +82,59 @@ export function CardCanvas(props: Props) {
     const transformer = transformerRef.current
     const stage = stageRef.current
     if (!transformer || !stage) return
-    const node = selected && !readOnly && !selected.locked && !selected.hidden ? stage.findOne('#' + selected.id) : undefined
+    const node = selected && !readOnly && !tool && !selected.locked && !selected.hidden
+      ? stage.findOne('#' + selected.id) : undefined
     transformer.nodes(node ? [node] : [])
-  }, [selected, readOnly])
+  }, [selected, readOnly, tool])
+
+  // ----- Tools -----
+
+  const pressed = useRef(false)
+
+  // Where the pointer is, in mm, and which element (if any) is under it.
+  function toolEvent(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
+    const stage = stageRef.current
+    const pointer = stage?.getPointerPosition()
+    if (!pointer) return null
+    const at = { x: pointer.x / pixelsPerMm - PADDING_MM, y: pointer.y / pixelsPerMm - PADDING_MM }
+    // The shape under the pointer sits inside its element's Group, whose id
+    // is the element id. So we look up through the parents for that Group.
+    const ids = new Set(template.elements.map((el) => el.id))
+    const owner = e.target.findAncestor((node: Konva.Node) => ids.has(node.id()), true)
+    return { at, elementId: owner ? owner.id() : null, shift: e.evt.shiftKey }
+  }
+
+  // Releasing the mouse anywhere on the page ends the stroke, even outside the canvas.
+  useEffect(() => {
+    if (!tool) return
+    const up = () => {
+      if (!pressed.current) return
+      pressed.current = false
+      tool.onUp()
+    }
+    window.addEventListener('mouseup', up)
+    window.addEventListener('touchend', up)
+    return () => {
+      window.removeEventListener('mouseup', up)
+      window.removeEventListener('touchend', up)
+    }
+  }, [tool])
+
+  function handleStageMouseMove(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
+    if (!tool || !pressed.current) return
+    const ev = toolEvent(e)
+    if (ev) tool.onMove(ev.at, ev.elementId, ev.shift)
+  }
 
   // Clicking empty space (or the card background) clears the selection.
   function handleStageMouseDown(e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
+    if (tool) {
+      const ev = toolEvent(e)
+      if (!ev) return
+      pressed.current = true
+      tool.onDown(ev.at, ev.elementId, ev.shift)
+      return
+    }
     const target = e.target
     if (target === target.getStage() || target.name() === 'card-background') onSelect(null)
   }
@@ -98,7 +164,7 @@ export function CardCanvas(props: Props) {
   const stageHeightMm = height + PADDING_MM * 2
 
   return (
-    <div onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
+    <div onDragOver={(e) => e.preventDefault()} onDrop={handleDrop} style={tool && { cursor: tool.cursor }}>
       <Stage
         ref={stageRef}
         width={stageWidthMm * pixelsPerMm}
@@ -107,6 +173,8 @@ export function CardCanvas(props: Props) {
         scaleY={pixelsPerMm}
         onMouseDown={handleStageMouseDown}
         onTouchStart={handleStageMouseDown}
+        onMouseMove={handleStageMouseMove}
+        onTouchMove={handleStageMouseMove}
       >
         <Layer>
           <Group x={PADDING_MM} y={PADDING_MM}>
@@ -130,11 +198,13 @@ export function CardCanvas(props: Props) {
                   key={el.id}
                   element={el}
                   interactive={!readOnly}
+                  movable={!tool}
                   snapStep={snapStep}
-                  onSelect={() => onSelect(el.id)}
+                  onSelect={() => !tool && onSelect(el.id)}
                   onChange={(patch) => onChange(el.id, patch)}
                 />
               ))}
+              {tool?.preview}
             </Group>
             {showGrid && !readOnly && <Guides area={area} gridStep={gridStep} pixelsPerMm={pixelsPerMm} />}
           </Group>

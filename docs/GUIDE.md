@@ -349,3 +349,40 @@ The app-wide ones (undo, save, switching tabs) are in `src/App.tsx`, under `// -
 2. Icons are as tall as the font size. In `src/render/textLayout.ts`, change `ICON_SCALE = 1` to `1.3` and see them grow.
 3. Upload or draw a small symbol, give it the short code `T` with the **#** button, and write `{T}: Draw a card.`
 4. Harder: icons are drawn centred on the middle of the capital letters. In `textShapes()` in `src/render/shapes.ts`, find `iconTop` and change it so the bottom of each icon sits exactly on the baseline instead. (Hint: `baseline` is where the bottom of the letters is, measured from the top of the line.)
+
+## Step 9: Drawing in the asset designer
+
+### What you can do now
+
+- The asset designer's top bar has three tools: **↖ Select** (V), **✎ Pen** (B) and **⌫ Eraser** (X). Esc goes back to Select.
+- **Pen:** press and drag to draw. Choose the colour, size and smoothing on the right. Hold **Shift** for a straight line. Tick *Close and fill each stroke* to draw filled blobs, like a quick gem or flame.
+- Every stroke becomes its own **Drawing** in Layers. Switch to Select and you can move it, resize it (the line stretches with its box), rotate it, recolour it, change its thickness, or delete it, like any other element.
+- **Eraser:** drag across drawings to remove them. It removes whole strokes and leaves shapes and text alone. One drag is one undo step.
+
+This is meant for quick drafts and small fixes. For detailed art, a real drawing app is still the better tool; upload the result as usual.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/designer/drawTools.tsx` | The pen and eraser: turning mouse movements into Drawing elements. |
+| `src/designer/PenSettings.tsx` | The pen's settings in the right panel. |
+
+`CardCanvas` learned about **tools** (`CanvasTool`): while one is active, pressing and dragging on the canvas goes to the tool instead of selecting and moving. There's a new element type, `path`, in `editor/types.ts`, drawn in `render/shapes.ts`.
+
+### Ideas worth knowing
+
+**Vector, not pixels.** A drawing isn't painted onto a picture. It's stored as the list of points your pen went through, and redrawn from those every time. That's why you can still change its colour or thickness after drawing it, and why it stays sharp when you zoom.
+
+**Points as fractions.** Each point is stored as a fraction of the drawing's box: 0 is the left (or top) edge, 1 the right (or bottom). Resizing the box just changes what those fractions are multiplied by, so the drawing stretches without any extra work.
+
+**Fewer points.** The mouse reports its position dozens of times a second. Points closer than about 2 screen pixels to the previous one are skipped, which keeps designs small without making lines look different.
+
+**Smoothing.** Konva can draw a curve through the points instead of straight lines between them (its `tension` setting). That hides the wobble of a hand-drawn line.
+
+### Try this yourself
+
+1. In `src/designer/drawTools.tsx`, change `DEFAULT_PEN` so the pen starts red and 1 mm thick.
+2. Draw a wobbly line with smoothing 0, then select it and raise *Smoothing* to 1. Compare.
+3. In `drawTools.tsx`, change `2 / pixelsPerMm` to `10 / pixelsPerMm` and draw a circle. What happens, and why?
+4. Harder: make the eraser also remove rectangles and ellipses. Look at the `erase()` function.

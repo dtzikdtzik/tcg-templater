@@ -12,6 +12,9 @@ type Props = {
   element: CardElement
   // False for previews: the element can't be clicked or dragged.
   interactive: boolean
+  // False keeps the element clickable but stops it being dragged (used while
+  // a drawing tool is in use, so the pen draws instead of moving things).
+  movable?: boolean
   // Grid step in mm to snap to while dragging, or null for free movement.
   snapStep: number | null
   onSelect: () => void
@@ -21,7 +24,7 @@ type Props = {
 // One element on the card. Every element is a Group placed at (x, y) and
 // rotated; the actual shape sits inside it at (0, 0). That way all kinds of
 // elements can be moved, resized and rotated by the same code.
-export function ElementNode({ element: el, interactive, snapStep, onSelect, onChange }: Props) {
+export function ElementNode({ element: el, interactive, movable = true, snapStep, onSelect, onChange }: Props) {
   function handleDragMove(e: Konva.KonvaEventObject<DragEvent>) {
     const node = e.target
     node.x(snapTo(node.x(), snapStep))
@@ -70,7 +73,7 @@ export function ElementNode({ element: el, interactive, snapStep, onSelect, onCh
       rotation={el.rotation}
       visible={!el.hidden}
       listening={interactive && !el.locked}
-      draggable={interactive && !el.locked}
+      draggable={interactive && movable && !el.locked}
       onMouseDown={onSelect}
       onTouchStart={onSelect}
       onDragMove={handleDragMove}
