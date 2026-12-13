@@ -11,6 +11,7 @@ const LABELS: Record<ElementType, string> = {
   rect: 'Rectangle',
   ellipse: 'Ellipse',
   polygon: 'Polygon',
+  path: 'Drawing',
   text: 'Text',
   image: 'Image',
 }
@@ -49,6 +50,11 @@ export function createElement(type: ElementType, existing: CardElement[], area: 
     case 'polygon':
       return { ...base, type, sides: 5, star: true, innerRatio: 0.45, fill: '#e8c15a', stroke: '#6b5216',
         strokeWidth: 0.3 }
+    case 'path':
+      // Drawings are normally made with the Draw tool (see editor/drawing.ts);
+      // this is just a short wavy line in case one is added another way.
+      return { ...base, type, points: [0, 0.5, 0.33, 0, 0.66, 1, 1, 0.5], stroke: '#1f1d1a', strokeWidth: 0.5,
+        smoothing: 0.5, closed: false, fill: '#e8c15a' }
     case 'text':
       return {
         ...base,

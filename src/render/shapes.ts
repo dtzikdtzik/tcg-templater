@@ -60,6 +60,22 @@ export function shapesFor(el: CardElement, pictures: Pictures, placeholders: boo
           lineJoin: 'round',
         },
       }]
+    case 'path':
+      return [{
+        kind: 'line',
+        attrs: {
+          points: el.points.map((value, i) => value * (i % 2 === 0 ? el.width : el.height)),
+          tension: el.smoothing,
+          closed: el.closed,
+          fill: el.closed ? el.fill : undefined,
+          stroke: el.stroke,
+          strokeWidth: el.strokeWidth,
+          lineCap: 'round',
+          lineJoin: 'round',
+          // Thin lines are hard to click, so the clickable area is a bit wider.
+          hitStrokeWidth: Math.max(el.strokeWidth, 1.5),
+        },
+      }]
     case 'text':
       return textShapes(el, pictures)
     case 'image':

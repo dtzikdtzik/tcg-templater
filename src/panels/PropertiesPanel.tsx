@@ -58,7 +58,7 @@ export function PropertiesPanel(props: Props) {
 
   return (
     <>
-      <h2>{el.type}</h2>
+      <h2>{el.type === 'path' ? 'drawing' : el.type}</h2>
       <TextField label="Name" value={el.name} onChange={set('name')} />
 
       <div className="field-grid">
@@ -82,6 +82,22 @@ export function PropertiesPanel(props: Props) {
           </div>
           <CheckField label="Star" value={el.star} onChange={(star) => onElementChange({ star }, 'star')} />
           <p className="hint">3 corners makes a triangle, 4 a diamond, 6 a hexagon. Tick Star for pointy stars.</p>
+        </>
+      )}
+
+      {el.type === 'path' && (
+        <>
+          <h3>Line</h3>
+          <ColorField label="Colour" value={el.stroke} onChange={(stroke) => onElementChange({ stroke }, 'stroke')} />
+          <div className="field-grid">
+            <NumberField label="Thickness" value={el.strokeWidth} step={0.1} min={0.05} unit="mm"
+              onChange={(strokeWidth) => onElementChange({ strokeWidth }, 'strokeWidth')} />
+            <NumberField label="Smoothing" value={el.smoothing} step={0.1} min={0}
+              onChange={(smoothing) => onElementChange({ smoothing: Math.min(1, smoothing) }, 'smoothing')} />
+          </div>
+          <CheckField label="Closed shape (filled)" value={el.closed}
+            onChange={(closed) => onElementChange({ closed }, 'closed')} />
+          {el.closed && <ColorField label="Fill" value={el.fill} onChange={(fill) => onElementChange({ fill }, 'fill')} />}
         </>
       )}
 

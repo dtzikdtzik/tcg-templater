@@ -15,6 +15,8 @@ import { downloadBlob } from '../project/storage'
 import { canvasToBlob, renderDrawing } from '../render/draw'
 import { withKeys } from '../shortcuts'
 import { DesignSettings } from './DesignSettings'
+import { DEFAULT_PEN, type DrawMode, type Pen, useDrawTool } from './drawTools'
+import { PenSettings } from './PenSettings'
 import { DesignsList } from './DesignsList'
 import type { AssetDesign } from './types'
 import type { DesignsHistory } from './useDesigns'
@@ -58,6 +60,8 @@ export function AssetDesigner(props: Props) {
   const [snap, setSnap] = useState(true)
   const [gridStep, setGridStep] = useState(0.5)
   const [saving, setSaving] = useState(false)
+  const [drawMode, setDrawMode] = useState<DrawMode>('select')
+  const [pen, setPen] = useState<Pen>(DEFAULT_PEN)
   const workspaceRef = useRef<HTMLElement>(null)
   const selected = design?.elements.find((el) => el.id === selectedId)
   const inLibrary = !!design && assets.some((a) => a.designId === design.id)
@@ -120,6 +124,7 @@ export function AssetDesigner(props: Props) {
 
   async function addElement(type: ElementType) {
     if (!design) return
+    setDrawMode('select')
     if (type === 'image') {
       const [asset] = await onUploadFiles()
       if (asset) await addPicture(asset)
@@ -132,6 +137,7 @@ export function AssetDesigner(props: Props) {
 
   async function addPicture(asset: Asset, at?: { x: number; y: number }) {
     if (!design) return
+    setDrawMode('select')
     const size = await measureImage(asset.src)
     const max = { width: design.width * 0.8, height: design.height * 0.8 }
     const centre = at ?? { x: design.width / 2, y: design.height / 2 }
@@ -177,6 +183,22 @@ export function AssetDesigner(props: Props) {
     const el = design?.elements.find((e) => e.id === id)
     if (el) updateElement(id, { [key]: !el[key] })
   }
+
+  // ----- Drawing -----
+
+  function chooseMode(mode: DrawMode) {
+    setDrawMode(mode)
+    if (mode !== 'select') setSelectedId(null)
+  }
+
+  const drawTool = useDrawTool({
+    mode: design ? drawMode : 'select',
+    pen,
+    pixelsPerMm,
+    elements: design?.elements ?? [],
+    onStroke: (el) => changeElements((els) => [...els, el]),
+    onErase: (id, gesture) => changeElements((els) => els.filter((el) => el.id !== id), `erase:${gesture}`),
+  })
 
   // ----- Saving to the library -----
 
@@ -244,8 +266,15 @@ export function AssetDesigner(props: Props) {
       clipboard,
       setClipboard: onClipboard,
     },
-    // Undo and redo use the designs' own history.
+    // Undo and redo use the designs' own history. The drawing tools come
+    // first, so Esc leaves the pen before it would clear the selection.
     [
+      { group: 'Drawing', label: 'Pen', keys: ['B'], enabled: !!design, run: () => chooseMode('pen') },
+      { group: 'Drawing', label: 'Eraser (removes drawings)', keys: ['X'], enabled: !!design,
+        run: () => chooseMode('eraser') },
+      { group: 'Drawing', label: 'Back to selecting', keys: ['V'], enabled: !!design, run: () => chooseMode('select') },
+      { group: 'Drawing', label: 'Back to selecting', keys: ['Escape'], enabled: !!design && drawMode !== 'select',
+        run: () => chooseMode('select') },
       { group: 'General', label: 'Undo', keys: ['Mod+Z'], run: designs.undo },
       { group: 'General', label: 'Redo', keys: ['Mod+Shift+Z', 'Mod+Y'], run: designs.redo },
     ],
@@ -265,6 +294,15 @@ export function AssetDesigner(props: Props) {
       {/* createPortal draws the toolbar somewhere else on the page (in the top
           bar, which App owns), while this component still controls it. */}
       {toolbarSlot && design && createPortal(
+        <>
+        <div className="tool-group draw-modes" role="radiogroup" aria-label="Tool">
+          {DRAW_MODES.map(({ mode, label, keys, title }) => (
+            <button key={mode} type="button" role="radio" aria-checked={drawMode === mode}
+              onClick={() => chooseMode(mode)} title={withKeys(title, keys)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <Toolbar
           onAdd={addElement}
           onUndo={designs.undo}
@@ -279,7 +317,8 @@ export function AssetDesigner(props: Props) {
           onSnap={setSnap}
           gridStep={gridStep}
           onGridStep={setGridStep}
-        />,
+        />
+        </>,
         toolbarSlot,
       )}
 
@@ -325,6 +364,7 @@ export function AssetDesigner(props: Props) {
             onSelect={setSelectedId}
             onChange={(id, patch) => updateElement(id, patch)}
             onDrop={handleDrop}
+            tool={drawTool}
           />
         ) : (
           <div className="designer-empty">
@@ -347,14 +387,17 @@ export function AssetDesigner(props: Props) {
             <p className="hint">{saveStatus(design, assets)}</p>
           </div>
         )}
-        {design && !selected && (
+        {design && drawMode !== 'select' && (
+          <PenSettings mode={drawMode} pen={pen} onChange={(patch) => setPen((p) => ({ ...p, ...patch }))} />
+        )}
+        {design && drawMode === 'select' && !selected && (
           <DesignSettings
             design={design}
             onChange={(patch, key) => changeDesign((d) => ({ ...d, ...patch }), `design:${key}`)}
             onDownload={downloadPng}
           />
         )}
-        {design && selected && (
+        {design && drawMode === 'select' && selected && (
           <>
             <PropertiesPanel
               template={{ version: 0, name: design.name, background: design.background, elements: design.elements }}
@@ -380,6 +423,12 @@ export function AssetDesigner(props: Props) {
     </>
   )
 }
+
+const DRAW_MODES: { mode: DrawMode; label: string; keys: string; title: string }[] = [
+  { mode: 'select', label: '↖ Select', keys: 'V', title: 'Select, move and resize' },
+  { mode: 'pen', label: '✎ Pen', keys: 'B', title: 'Draw freehand lines' },
+  { mode: 'eraser', label: '⌫ Eraser', keys: 'X', title: 'Remove pen drawings' },
+]
 
 function saveStatus(design: AssetDesign, assets: Asset[]) {
   if (!assets.some((a) => a.designId === design.id)) return 'Not in the asset library yet.'

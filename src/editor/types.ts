@@ -57,6 +57,23 @@ export type PolygonElement = BaseElement & {
   strokeWidth: number
 }
 
+// A freehand drawing: one pen stroke from the asset designer's Draw tool.
+export type PathElement = BaseElement & {
+  type: 'path'
+  // The points the pen passed through, as a flat list [x1, y1, x2, y2, ...].
+  // Each number is a fraction of the box (0 = left/top edge, 1 = right/bottom
+  // edge), so resizing the box stretches the drawing with it.
+  points: number[]
+  // The line's colour and thickness (in mm; it stays the same when resized).
+  stroke: string
+  strokeWidth: number
+  // 0 draws straight lines between the points; higher values round them off.
+  smoothing: number
+  // Joins the end back to the start, and fills the inside with `fill`.
+  closed: boolean
+  fill: string
+}
+
 export type TextElement = BaseElement & {
   type: 'text'
   text: string
@@ -103,7 +120,7 @@ export type ImageFit = 'contain' | 'cover' | 'stretch'
 
 // A "union" type: a card element is exactly one of these kinds.
 // The `type` field tells them apart.
-export type CardElement = RectElement | EllipseElement | PolygonElement | TextElement | ImageElement
+export type CardElement = RectElement | EllipseElement | PolygonElement | PathElement | TextElement | ImageElement
 
 export type ElementType = CardElement['type']
 
