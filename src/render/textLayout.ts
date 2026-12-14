@@ -124,7 +124,21 @@ function measure(text: string, run: Run, el: TextElement, fontSize: number) {
 type Piece = Run & { width: number }
 
 export function layoutText(el: TextElement, findIcon?: IconFinder): TextLayout {
-  const fontSize = el.fontSize * PT_TO_MM
+  let fontSize = el.fontSize * PT_TO_MM
+  let layout = layoutAtSize(el, fontSize, findIcon)
+  // "Shrink to fit": try smaller and smaller sizes until everything fits,
+  // down to a fifth of the chosen size.
+  if (el.shrinkToFit) {
+    const smallest = fontSize * 0.2
+    while (layout.overflow && fontSize * 0.95 >= smallest) {
+      fontSize *= 0.95
+      layout = layoutAtSize(el, fontSize, findIcon)
+    }
+  }
+  return layout
+}
+
+function layoutAtSize(el: TextElement, fontSize: number, findIcon?: IconFinder): TextLayout {
   const lineHeight = fontSize * (el.lineHeight ?? 1)
   const text = el.uppercase ? el.text.toUpperCase() : el.text
   // The element-wide Bold/Italic/Underline buttons apply on top of the markers.

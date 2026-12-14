@@ -262,6 +262,8 @@ function TextProperties({ el, onChange }: { el: TextElement; onChange: Props['on
           onChange={(lineHeight) => onChange({ lineHeight }, 'lineHeight')} />
         <NumberField label="Letter spacing" value={el.letterSpacing ?? 0} step={0.05} unit="mm"
           onChange={(letterSpacing) => onChange({ letterSpacing }, 'letterSpacing')} />
+        <CheckField label="Shrink to fit" value={!!el.shrinkToFit}
+          onChange={(shrinkToFit) => onChange({ shrinkToFit }, 'shrinkToFit')} />
       </div>
 
       <h3>Effects</h3>

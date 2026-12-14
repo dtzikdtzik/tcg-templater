@@ -102,6 +102,9 @@ export type TextElement = BaseElement & {
   outlineColor?: string
   // In mm. 0 (the default) means no outline.
   outlineWidth?: number
+  // Make the text smaller when it doesn't fit in its box (handy for rules
+  // text that's longer on some cards than others). Default: off.
+  shrinkToFit?: boolean
   // A soft drop shadow behind the text.
   shadow?: boolean
   shadowColor?: string

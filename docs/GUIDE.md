@@ -432,3 +432,43 @@ A few tricks worth spotting in `src/project/samples.ts`:
 - **Text on notebook lines** (Cozy Anime): the rules text's `lineHeight` is picked so each line lands on a printed line of the frame.
 
 Try this: start from the Minimalist sample, then swap its frame for *Dark Frame* from the library. Which text colours do you need to change so it stays readable?
+
+## Step 11: Importing from Card Conjurer
+
+### What you can do now
+
+- **Import…** (top bar) brings in cards made with Card Conjurer and turns them into a project: a template plus one card per Card Conjurer card.
+- From the Magic card maker (cardconjurer.app, or a copy running on your own computer): use "Download all saved cards" there, then import the `.cardconjurer` file. Pick several files at once to combine them; a card that's identical in two files is only kept once.
+- From the newer cardconjurer.com: import the `.json` cards ("Save JSON"), plus the `.cct` template ("Save As Template") if you have it. Several cards from the same template become one project.
+- Text boxes have a new **Shrink to fit** setting (under Line spacing). Text that's too long for its box gets smaller until it fits, the way Card Conjurer does it. Imported text boxes have it switched on.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/importers/cardconjurer/index.ts` | Looks at the files you picked and hands them to the right importer. |
+| `src/importers/cardconjurer/legacy.ts` | Reads `.cardconjurer` files (the Magic card maker). |
+| `src/importers/cardconjurer/modern.ts` | Reads cardconjurer.com cards. |
+| `src/importers/cardconjurer/cct.ts` | Unpacks `.cct` template files. |
+| `src/importers/cardconjurer/textCodes.ts` | Translates `{i}`, `{bold}`, `{line}`, `{u}` and friends into this app's text style. |
+| `src/importers/cardconjurer/pictures.ts` | Downloads the pictures and draws with them. |
+| `src/panels/ImportDialog.tsx` | The Import pop-up. |
+
+### Ideas worth knowing
+
+**Two apps, two ways of thinking.** In Card Conjurer, every card carries its whole look: which frame pictures are stacked up, where each text box sits. Here, cards share one template and only store their values. So the importer has to *split* each card into "the same on every card" (the template) and "different per card" (fields).
+
+**Flattening.** A Magic frame in Card Conjurer is a stack of pictures: a frame, a crown, a power/toughness box, sometimes half of one colour and half of another (using "masks"). The importer draws each card's stack onto a canvas, once, and saves the result as one picture. Cards with the same stack share that picture. Look at `drawFrames()` in `legacy.ts`: it follows Card Conjurer's own drawing code step by step.
+
+**Art stays where you put it.** Card Conjurer stores your art's zoom and position. Rather than recreating that with this app's fit modes, the importer draws the art onto a card-sized picture at exactly that zoom and position.
+
+**Pictures come from the internet.** A `.cardconjurer` file only *names* its frames ("/img/frames/m15/regular/m15FrameU.png"). The Card Conjurer websites don't let other apps download them, but a public copy of Card Conjurer on GitHub does, so that's where they come from. Art you added by link is downloaded from that link; if the link is dead, the card gets an empty Art spot and the import tells you which ones.
+
+**Binary files.** A `.cct` file isn't text: it's a "chunked" file, the same idea as WAV or AIFF audio files. `cct.ts` reads it byte by byte: a 4-letter name, a length, the data, repeat. It's a nice small example of reading a file format by hand.
+
+### Try this yourself
+
+1. Import a `.cardconjurer` file, then open the **Fields** tab. Which fields came from Card Conjurer's text boxes, and which are hidden?
+2. In the Cards table, find a card whose rules text got smaller to fit. Turn off **Shrink to fit** on the Rules Text element in Design and see what happens.
+3. In `textCodes.ts`, Card Conjurer's `{-}` becomes a long dash. Add a translation for `{bullet}` that turns into `•`.
+4. Harder: imported text uses Georgia and Palatino because most computers don't have Magic's fonts. Find `fontFor()` in `legacy.ts` and try other fonts from the Font list in Properties.
