@@ -1,5 +1,6 @@
-import { GROUP_ORDER } from '../library/builtins'
+import { groupAssets } from '../library/builtins'
 import type { Asset } from '../library/types'
+import type { Collapsed } from './useCollapsed'
 
 type Props = {
   assets: Asset[]
@@ -53,26 +54,60 @@ export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEd
   )
 }
 
+// A heading that folds its contents away when clicked, with a ▸/▾ marker
+// and a count of the pictures inside.
+export function FoldHeading({ level, title, count, open, onToggle }: {
+  level: 'h3' | 'h4'
+  title: string
+  count: number
+  open: boolean
+  onToggle: () => void
+}) {
+  const Tag = level
+  return (
+    <Tag className="fold-heading">
+      <button type="button" aria-expanded={open} onClick={onToggle}>
+        <span className="fold-marker" aria-hidden="true">{open ? '▾' : '▸'}</span>
+        {title}
+        <span className="fold-count">{count}</span>
+      </button>
+    </Tag>
+  )
+}
+
+type GroupedProps = Props & {
+  // When given, style headings can be folded shut. Keys are `${prefix}/${group}`.
+  // With forceOpen (e.g. while searching) everything is shown regardless.
+  collapse?: { prefix: string; state: Collapsed; forceOpen?: boolean }
+}
+
 // The same grid, split under small headings by art style ("Basic",
 // "Gilded Arcana", ...). Pictures without a group (your uploads) come first,
 // with no heading. With only one group there are no headings at all.
-export function GroupedAssetGrid(props: Props) {
-  const groups = new Map<string, Asset[]>()
-  for (const asset of props.assets) {
-    const name = asset.group ?? ''
-    groups.set(name, [...(groups.get(name) ?? []), asset])
-  }
-  const order = (name: string) => (name === '' ? -1 : GROUP_ORDER.indexOf(name) + 1 || GROUP_ORDER.length + 1)
-  const sorted = [...groups].sort(([a], [b]) => order(a) - order(b))
+export function GroupedAssetGrid({ collapse, ...props }: GroupedProps) {
+  const sorted = groupAssets(props.assets)
   if (sorted.length < 2) return <AssetGrid {...props} />
   return (
     <>
-      {sorted.map(([name, assets]) => (
-        <div key={name} className="asset-group">
-          {name && <h4>{name}</h4>}
-          <AssetGrid {...props} assets={assets} />
-        </div>
-      ))}
+      {sorted.map(([name, assets]) => {
+        if (!name || !collapse) {
+          return (
+            <div key={name} className="asset-group">
+              {name && <h4>{name}</h4>}
+              <AssetGrid {...props} assets={assets} />
+            </div>
+          )
+        }
+        const key = `${collapse.prefix}/${name}`
+        const open = collapse.forceOpen || !collapse.state.isCollapsed(key)
+        return (
+          <div key={name} className="asset-group">
+            <FoldHeading level="h4" title={name} count={assets.length} open={open}
+              onToggle={() => collapse.state.toggle(key)} />
+            {open && <AssetGrid {...props} assets={assets} />}
+          </div>
+        )
+      })}
     </>
   )
 }
