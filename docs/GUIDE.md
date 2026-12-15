@@ -472,3 +472,42 @@ Try this: start from the Minimalist sample, then swap its frame for *Dark Frame*
 2. In the Cards table, find a card whose rules text got smaller to fit. Turn off **Shrink to fit** on the Rules Text element in Design and see what happens.
 3. In `textCodes.ts`, Card Conjurer's `{-}` becomes a long dash. Add a translation for `{bullet}` that turns into `•`.
 4. Harder: imported text uses Georgia and Palatino because most computers don't have Magic's fonts. Find `fontFor()` in `legacy.ts` and try other fonts from the Font list in Properties.
+
+## Step 12: Using the app on a phone
+
+### What you can do now
+
+- Open the app on a phone (or make your browser window narrow) and it rearranges itself for a small screen. Bigger screens look exactly as before.
+- The card fills the screen. A bar along the bottom picks what slides up underneath it: **Layers**, **Assets**, **Fields** or **Properties** in Design, **Table** or **Preview & export** in Cards, and **Designs & layers** or **Properties** in the Asset designer. Tap the lit-up button again (or **Card**) to put the panel away.
+- The card zooms to fit the space that's left whenever a panel slides up or down. **Pinch with two fingers** on the card to zoom in and out yourself.
+- The toolbar is one row that scrolls sideways. **New… / Open… / Import… / Save as file** are folded behind the **☰** button.
+- On touch screens the resize handles are bigger, buttons that used to appear only when you hover (like the layer arrows and the asset rename/delete buttons) are always shown, and the keyboard shortcuts button is hidden.
+- A phone turned sideways shows the panel on the right instead of underneath.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/mobile.ts` | `usePhone()` (is this a phone-sized screen?), `usePinchZoom()` and `useFitWhen()`. |
+| `src/App.css` | The "Phones" section at the end: the whole phone layout. |
+| `src/App.tsx` | Remembers which panel is up, and draws the bottom bar and the ☰ menu. |
+| `src/editor/CardCanvas.tsx` | Bigger resize handles on touch screens. |
+
+### Ideas worth knowing
+
+**Same panels, different places.** Nothing was copied to make a "phone version". The Layers, Assets and Properties panels are the very same ones; only CSS moves them. On a computer, CSS grid puts them in three columns. On a phone, a **media query** (`@media (max-width: 760px)`) switches the grid to one column, puts both panels into the same spot under the card, and hides whichever one isn't chosen. App.tsx only adds a class like `sheet-left` to say which one that is.
+
+**Media queries can ask about more than width.** `(pointer: coarse)` means "a finger, not a mouse", and `(hover: none)` means "nothing can hover". That's how a big tablet gets bigger handles without getting the phone layout.
+
+**`dvh` instead of `vh`.** On phones, `100vh` is the screen height *without* the browser's address bar, so the bottom of the page would hide behind it. `100dvh` ("dynamic") follows the bar as it appears and disappears.
+
+**`minmax(0, 1fr)`.** A grid column normally refuses to get narrower than its widest content. The toolbar is wider than a phone, so the whole page got wider than the screen. `minmax(0, 1fr)` lets the column shrink, and the toolbar scrolls inside it instead.
+
+**Pinch to zoom.** A pinch is two touches. `usePinchZoom` measures the distance between the fingers each time they move, and zooms by how much it changed. It calls `preventDefault()` so the browser doesn't zoom the whole page as well.
+
+### Try this yourself
+
+1. In your browser, press F12 and click the phone icon ("device toolbar") to try the app as different phones, including turned sideways.
+2. In App.css, find `height: 48dvh` and change how tall the panels are when they slide up.
+3. In `phoneNavItems()` in App.tsx, change the icons or labels of the bottom bar.
+4. Harder: the phone layout starts at 760 pixels wide. Change it in **both** places (`PHONE_QUERY` in mobile.ts and the `@media` line in App.css) and see why they have to match.
