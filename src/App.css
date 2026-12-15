@@ -887,6 +887,53 @@ kbd {
   color: var(--muted, #777);
 }
 
+/* Asset library headings that fold their pictures away when clicked. */
+.fold-heading button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold-heading button:hover {
+  color: var(--text);
+}
+
+.fold-marker {
+  width: 1em;
+  flex: none;
+}
+
+.fold-count {
+  margin-left: auto;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.fold-all {
+  display: block;
+  margin: 0 0 -8px auto;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.fold-all:hover {
+  text-decoration: underline;
+}
+
 /* ----- New project dialog ----- */
 
 .new-project-dialog {

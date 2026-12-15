@@ -48,3 +48,15 @@ export const BUILT_IN_ASSETS: Asset[] = Object.entries(files).map(([path, url]) 
 function titleCase(name: string) {
   return name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
+
+// Splits pictures by art style ("Basic", "Gilded Arcana", ...), in display
+// order. Pictures without a group (your uploads) come first, named ''.
+export function groupAssets(assets: Asset[]): [string, Asset[]][] {
+  const groups = new Map<string, Asset[]>()
+  for (const asset of assets) {
+    const name = asset.group ?? ''
+    groups.set(name, [...(groups.get(name) ?? []), asset])
+  }
+  const order = (name: string) => (name === '' ? -1 : GROUP_ORDER.indexOf(name) + 1 || GROUP_ORDER.length + 1)
+  return [...groups].sort(([a], [b]) => order(a) - order(b))
+}

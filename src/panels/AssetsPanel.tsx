@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { isImageFile } from '../library/storage'
 import type { Asset, AssetCategory } from '../library/types'
-import { GroupedAssetGrid } from './AssetGrid'
+import { groupAssets } from '../library/builtins'
+import { FoldHeading, GroupedAssetGrid } from './AssetGrid'
+import { useCollapsed } from './useCollapsed'
 
 type Props = {
   assets: Asset[]
@@ -28,6 +30,18 @@ export function AssetsPanel(props: Props) {
   const [dragOver, setDragOver] = useState(false)
   const query = search.trim().toLowerCase()
   const matching = assets.filter((a) => a.name.toLowerCase().includes(query) || a.code?.toLowerCase() === query)
+  const collapsed = useCollapsed()
+  // While searching, show every match instead of hiding some in folded sections.
+  const searching = query !== ''
+
+  // Every foldable heading currently shown: each section, and its style groups.
+  const allKeys = SECTIONS.flatMap(({ category }) => {
+    const inSection = matching.filter((a) => a.category === category)
+    if (inSection.length === 0) return []
+    const groups = groupAssets(inSection).filter(([name]) => name !== '')
+    return [category, ...(groups.length > 1 ? groups.map(([name]) => `${category}/${name}`) : [])]
+  })
+  const anyOpen = allKeys.some((k) => !collapsed.isCollapsed(k))
 
   return (
     <div
@@ -53,15 +67,25 @@ export function AssetsPanel(props: Props) {
         Click to add to the card, or drag it there. Drop image files here to upload. Make your own in the Asset
         designer tab.
       </p>
+      {!searching && allKeys.length > 0 && (
+        <button type="button" className="fold-all" onClick={() => collapsed.setAll(allKeys, anyOpen)}>
+          {anyOpen ? 'Collapse all' : 'Expand all'}
+        </button>
+      )}
 
       {SECTIONS.map(({ category, title }) => {
         const inSection = matching.filter((a) => a.category === category)
         if (inSection.length === 0) return null
+        const open = searching || !collapsed.isCollapsed(category)
         return (
           <section key={category}>
-            <h3>{title}</h3>
-            <GroupedAssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete}
-              onEditDesign={onEditDesign} onSetCode={onSetCode} />
+            <FoldHeading level="h3" title={title} count={inSection.length} open={open}
+              onToggle={() => collapsed.toggle(category)} />
+            {open && (
+              <GroupedAssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete}
+                onEditDesign={onEditDesign} onSetCode={onSetCode}
+                collapse={{ prefix: category, state: collapsed, forceOpen: searching }} />
+            )}
           </section>
         )
       })}
