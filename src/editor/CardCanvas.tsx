@@ -1,6 +1,7 @@
 import type Konva from 'konva'
 import { type DragEvent, type ReactNode, useEffect, useRef } from 'react'
 import { Group, Layer, Line, Rect, Stage, Transformer } from 'react-konva'
+import { useMediaQuery } from '../mobile'
 import { CARD_CORNER_RADIUS_MM, cardSize, SAFE_MARGIN_MM } from './card'
 import { ElementNode } from './ElementNode'
 import { snapTo } from './snap'
@@ -74,6 +75,8 @@ export function CardCanvas(props: Props) {
   const transformerRef = useRef<Konva.Transformer>(null)
   const snapStep = snap ? gridStep : null
   const selected = template.elements.find((el) => el.id === selectedId)
+  // Fingers are bigger than mouse pointers, so touch screens get bigger handles.
+  const touch = useMediaQuery('(pointer: coarse)')
 
   // Attach the resize/rotate handles to whichever element is selected.
   useEffect(() => {
@@ -214,7 +217,8 @@ export function CardCanvas(props: Props) {
             ignoreStroke
             borderStroke="#2f7de1"
             anchorStroke="#2f7de1"
-            anchorSize={8}
+            anchorSize={touch ? 18 : 8}
+            rotateAnchorOffset={touch ? 36 : 30}
           />
         </Layer>
       </Stage>

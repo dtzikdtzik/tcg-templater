@@ -32,10 +32,14 @@ import { downloadProject, loadSavedProject, parseProject, saveProject } from './
 import type { SampleProject } from './project/samples'
 import type { Card, Project } from './project/types'
 import { isTyping, type Shortcut, useShortcuts, withKeys } from './shortcuts'
+import { useFitWhen, usePhone, usePinchZoom } from './mobile'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
 type Mode = 'design' | 'cards' | 'assets'
+// On phones, the side panels slide up from the bottom one at a time.
+// 'left' and 'right' say which one is up, null means none (just the card).
+type Sheet = 'left' | 'right' | null
 
 const MIN_ZOOM = 2
 const MAX_ZOOM = 24
@@ -67,6 +71,18 @@ function App() {
   )
 
   const [mode, setMode] = useState<Mode>('design')
+
+  // ----- Phones -----
+  // `phone` is true on small screens (see mobile.ts). The layout itself is
+  // all in App.css; here we only keep track of which panel is showing.
+  const phone = usePhone()
+  // Remembered together with the tab it belongs to, so switching tabs
+  // starts with no panel up, without needing an extra effect to reset it.
+  const [sheetState, setSheetState] = useState<{ mode: Mode; sheet: Sheet }>({ mode, sheet: null })
+  const sheet = sheetState.mode === mode ? sheetState.sheet : null
+  const showSheet = (next: Sheet) => setSheetState({ mode, sheet: next })
+  // The New / Open / Import / Save menu, folded behind ☰ on phones.
+  const [menuOpen, setMenuOpen] = useState(false)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(cards[0]?.id ?? null)
 
   // The asset designer's designs live here, so they stay put when you switch tabs.
@@ -89,6 +105,8 @@ function App() {
   const [saveFailed, setSaveFailed] = useState(false)
   const [leftTab, setLeftTab] = useState<LeftTab>('layers')
   const workspaceRef = useRef<HTMLElement>(null)
+  // Pinch with two fingers to zoom the card.
+  usePinchZoom(workspaceRef, (factor) => setPixelsPerMm((z) => clamp(z * factor, MIN_ZOOM, MAX_ZOOM)), mode)
 
   const selected = template.elements.find((el) => el.id === selectedId)
 
@@ -268,6 +286,10 @@ function App() {
     }
   }
 
+  // On phones, re-fit the card whenever a panel slides up or down, since
+  // that changes how much room there is.
+  useFitWhen(phone, `${mode}:${sheet}:${template.landscape}`, () => mode === 'design' && zoom('fit'))
+
   // ----- Files -----
 
   // "New" opens a dialog to pick a blank card or a sample project.
@@ -356,7 +378,8 @@ function App() {
 
   return (
     <AssetsContext.Provider value={assetsById}>
-      <div className={mode === 'cards' ? 'app cards-mode' : 'app'}>
+      <div className={['app', mode === 'cards' && 'cards-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
+        .filter(Boolean).join(' ')}>
         <header className="topbar">
           <h1>TCG Templater</h1>
           <div className="tabs mode-tabs" role="tablist">
@@ -402,7 +425,12 @@ function App() {
           )}
           {/* These work on the card project, so they're hidden in the asset designer. */}
           {mode !== 'assets' && (
-            <div className="tool-group">
+            <button type="button" className="menu-button" aria-expanded={menuOpen} aria-label="File menu"
+              onClick={() => setMenuOpen((v) => !v)}>☰</button>
+          )}
+          {mode !== 'assets' && (
+            // On phones this is a drop-down menu. Any click inside closes it.
+            <div className="tool-group file-actions" onClick={() => setMenuOpen(false)}>
               <button type="button" onClick={() => setShowNew(true)} title="Start from a blank card or a sample project">New…</button>
               <button type="button" onClick={openProject} title={withKeys('Open a saved file', 'Mod+O')}>Open…</button>
               <button type="button" onClick={() => setShowImport(true)}
@@ -411,8 +439,8 @@ function App() {
                 title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
             </div>
           )}
-          <button type="button" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (?)"
-            aria-label="Keyboard shortcuts">⌨</button>
+          <button type="button" className="shortcuts-button" onClick={() => setShowShortcuts(true)}
+            title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</button>
         </header>
 
         {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
@@ -431,6 +459,8 @@ function App() {
             toolbarSlot={toolbarSlot}
             clipboard={clipboard}
             onClipboard={setClipboard}
+            phone={phone}
+            fitKey={String(sheet)}
           />
         )}
 
@@ -450,7 +480,7 @@ function App() {
         {mode === 'design' && (
           <>
             <aside className="panel panel-left">
-              <div className="tabs" role="tablist">
+              <div className="tabs left-tabs" role="tablist">
                 {(['layers', 'assets', 'fields'] as const).map((tab) => (
                   <button key={tab} type="button" role="tab" aria-selected={leftTab === tab} onClick={() => setLeftTab(tab)}>
                     {tab}
@@ -523,9 +553,54 @@ function App() {
             </aside>
           </>
         )}
+
+        {/* The bar along the bottom on phones (hidden on bigger screens). */}
+        <nav className="phone-nav" aria-label="Panels">
+          {phoneNavItems(mode).map((item) => {
+            const active = item.sheet === sheet && (item.leftTab === undefined || item.leftTab === leftTab)
+            return (
+              <button key={item.label} type="button" aria-pressed={active}
+                onClick={() => {
+                  if (item.leftTab) setLeftTab(item.leftTab)
+                  // Tapping the button that's already on puts the panel away.
+                  showSheet(active ? null : item.sheet)
+                }}>
+                <span className="phone-nav-icon" aria-hidden>{item.icon}</span>
+                {item.label}
+                {item.label === 'Properties' && mode === 'design' && selected && <span className="phone-nav-dot" aria-label="(selected)" />}
+              </button>
+            )
+          })}
+        </nav>
       </div>
     </AssetsContext.Provider>
   )
+}
+
+type PhoneNavItem = { label: string; icon: string; sheet: Sheet; leftTab?: LeftTab }
+
+// The buttons in the bottom bar on phones, for each tab of the app.
+function phoneNavItems(mode: Mode): PhoneNavItem[] {
+  if (mode === 'cards') {
+    return [
+      { label: 'Table', icon: '▦', sheet: null },
+      { label: 'Preview & export', icon: '▭', sheet: 'right' },
+    ]
+  }
+  if (mode === 'assets') {
+    return [
+      { label: 'Canvas', icon: '▢', sheet: null },
+      { label: 'Designs & layers', icon: '☰', sheet: 'left' },
+      { label: 'Properties', icon: '⚙', sheet: 'right' },
+    ]
+  }
+  return [
+    { label: 'Card', icon: '▢', sheet: null },
+    { label: 'Layers', icon: '☰', sheet: 'left', leftTab: 'layers' },
+    { label: 'Assets', icon: '🖼', sheet: 'left', leftTab: 'assets' },
+    { label: 'Fields', icon: '✎', sheet: 'left', leftTab: 'fields' },
+    { label: 'Properties', icon: '⚙', sheet: 'right' },
+  ]
 }
 
 // Adds assets from `extra` that aren't already in `current`.

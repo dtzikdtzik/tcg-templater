@@ -1023,3 +1023,293 @@ kbd {
 .import-notes h3 {
   margin: 0 0 4px;
 }
+
+/* ----- Phones ----- */
+
+/* The bottom bar and the ☰ menu button only exist on phones. */
+.phone-nav,
+.menu-button {
+  display: none;
+}
+
+/* "Phones": narrow screens, or a phone turned sideways. The same rule is
+   in mobile.ts (PHONE_QUERY), so keep the two in step.
+
+   Instead of three columns, the page becomes one column: the top bar, the
+   card, then (when one is open) a panel, and a bar of buttons at the bottom
+   that choose which panel slides up. The panels are the same ones as on a
+   computer; only where they sit changes. */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  .app,
+  .app.cards-mode {
+    /* minmax(0, ...) lets the column be narrower than its widest content
+       (like the toolbar), which then scrolls instead of widening the page. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'topbar'
+      'work'
+      'sheet'
+      'nav';
+    /* dvh ("dynamic viewport height") leaves room for the phone browser's
+       own address bar, which plain vh doesn't. */
+    height: 100dvh;
+  }
+
+  .app.cards-mode {
+    grid-template-areas:
+      'topbar'
+      'table'
+      'sheet'
+      'nav';
+  }
+
+  /* The panels share one spot under the card, and only the chosen one shows. */
+  .panel-left,
+  .panel-right,
+  .cards-preview {
+    display: none;
+    grid-area: sheet;
+    height: 48dvh;
+    border: none;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08);
+  }
+
+  .app.sheet-left .panel-left,
+  .app.sheet-right .panel-right,
+  .app.sheet-right .cards-preview {
+    display: block;
+  }
+
+  /* The preview needs a bit more room for the card and export buttons. */
+  .app.sheet-right .cards-preview {
+    height: 62dvh;
+  }
+
+  /* The bottom bar already picks Layers / Assets / Fields. */
+  .left-tabs {
+    display: none;
+  }
+
+  .phone-nav {
+    grid-area: nav;
+    display: flex;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    /* Keeps clear of the iPhone's home bar. */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .phone-nav button {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 6px 2px;
+    border: none;
+    border-radius: 0;
+    background: none;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .phone-nav button[aria-pressed='true'] {
+    color: var(--accent);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+
+  .phone-nav-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  /* A little dot on Properties when something is selected. */
+  .phone-nav-dot {
+    position: absolute;
+    top: 6px;
+    right: calc(50% - 16px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* ----- Top bar on phones ----- */
+
+  .topbar {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 8px;
+  }
+
+  .topbar h1 {
+    display: none;
+  }
+
+  .mode-tabs {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mode-tabs button {
+    white-space: nowrap;
+  }
+
+  /* The toolbar gets its own row, which scrolls sideways if it doesn't fit. */
+  .topbar > .toolbar,
+  .toolbar-slot {
+    order: 1;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar-slot .toolbar {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .toolbar .tool-group,
+  .toolbar-slot .tool-group {
+    flex: none;
+  }
+
+  .menu-button {
+    display: block;
+  }
+
+  /* New / Open / Import / Save become a drop-down under ☰. */
+  .file-actions {
+    display: none;
+  }
+
+  .app.menu-open .file-actions {
+    position: absolute;
+    top: 100%;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  }
+
+  .app.menu-open .file-actions button {
+    text-align: left;
+  }
+
+  /* Let the browser scroll the workspace with one finger, but leave
+     two-finger pinches to us (they zoom the card, not the page). */
+  .workspace {
+    touch-action: pan-x pan-y;
+  }
+
+  /* ----- Cards and dialogs on phones ----- */
+
+  .cards-table-area {
+    padding: 8px;
+  }
+
+  .shortcuts-dialog,
+  .new-project-dialog {
+    max-height: calc(100dvh - 24px);
+    padding: 12px;
+  }
+
+  .sample-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  .sample-preview {
+    height: 150px;
+  }
+}
+
+/* A phone turned sideways is short, so the panel slides in from the
+   right instead of from below, leaving the card its full height. */
+@media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
+  .app,
+  .app.cards-mode {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'topbar topbar'
+      'work   sheet'
+      'nav    nav';
+  }
+
+  .app.cards-mode {
+    grid-template-areas:
+      'topbar topbar'
+      'table  sheet'
+      'nav    nav';
+  }
+
+  .panel-left,
+  .panel-right,
+  .cards-preview,
+  .app.sheet-right .cards-preview {
+    width: min(340px, 45vw);
+    height: auto;
+    border-top: none;
+    border-left: 1px solid var(--border);
+  }
+
+  /* Short screens: the bottom bar is a single line. */
+  .phone-nav button {
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+  }
+}
+
+/* Touch screens (no mouse to hover with). */
+@media (hover: none) {
+  /* Buttons that only appeared on hover are always shown instead. */
+  .layer-actions,
+  .asset-actions {
+    opacity: 1;
+  }
+
+  /* Keyboard shortcuts don't mean much without a keyboard. */
+  .shortcuts-button {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  /* Bigger targets for fingers. */
+  button,
+  select {
+    min-height: 34px;
+  }
+
+  .layer-actions button {
+    width: 30px;
+  }
+
+  .asset-actions button {
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+  }
+
+  /* iPhones zoom the whole page into any text box with text under 16px. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

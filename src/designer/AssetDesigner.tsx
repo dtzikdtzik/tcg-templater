@@ -13,6 +13,7 @@ import { PropertiesPanel } from '../panels/PropertiesPanel'
 import { Toolbar } from '../panels/Toolbar'
 import { downloadBlob } from '../project/storage'
 import { canvasToBlob, renderDrawing } from '../render/draw'
+import { useFitWhen, usePinchZoom } from '../mobile'
 import { withKeys } from '../shortcuts'
 import { DesignSettings } from './DesignSettings'
 import { DEFAULT_PEN, type DrawMode, type Pen, useDrawTool } from './drawTools'
@@ -36,6 +37,10 @@ type Props = {
   // Copied elements, shared with the template designer.
   clipboard: Clipboard
   onClipboard: (clip: Clipboard) => void
+  // On phones: true, and `fitKey` changes whenever a panel slides up or
+  // down, so the design can re-fit the space that's left.
+  phone: boolean
+  fitKey: string
 }
 
 type LeftTab = 'designs' | 'layers'
@@ -248,6 +253,10 @@ export function AssetDesigner(props: Props) {
     else setPixelsPerMm((z) => clamp(direction === 'in' ? z * 1.25 : z / 1.25, MIN_ZOOM, MAX_ZOOM))
   }
 
+  // Phones: pinch to zoom, and re-fit when a panel slides up or down.
+  usePinchZoom(workspaceRef, (factor) => setPixelsPerMm((z) => clamp(z * factor, MIN_ZOOM, MAX_ZOOM)))
+  useFitWhen(props.phone, `${props.fitKey}:${openId}`, () => fitZoom())
+
   // ----- Keyboard shortcuts (the same ones as the template designer) -----
 
   useEditorShortcuts(
@@ -373,7 +382,11 @@ export function AssetDesigner(props: Props) {
               Draw your own icons, badges and frames out of shapes and text. When you save a design, it appears in
               the asset library, ready to place on your card templates.
             </p>
-            <p>Pick a starting size on the left, or open one of your designs.</p>
+            <p>
+              {props.phone
+                ? 'Tap “Designs & layers” below to pick a starting size, or to open one of your designs.'
+                : 'Pick a starting size on the left, or open one of your designs.'}
+            </p>
           </div>
         )}
       </main>
