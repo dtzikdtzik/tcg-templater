@@ -22,13 +22,12 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <>
         <p>
-          The app works in three steps: you design <strong>one template</strong>, you mark the parts that differ
-          between cards as <strong>fields</strong>, and then you fill in <strong>one row per card</strong>. Because
-          cards only store their field values, changing the template later changes every card at once.
+          The app works in three steps: you design <strong>a template</strong>, you mark the parts that differ
+          between cards (e.g. names, cost, rules, etc.) as <strong>fields</strong>, and then you fill in <strong>the individual cards</strong>. Changing the template later changes every card at once.
         </p>
         <ol>
           <li>Click <strong>New…</strong> in the top bar and pick a sample project, or <em>Starter frame</em> for a
-            plain one. This replaces what's open, but <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
+            plain one.</li>
           <li>In <strong>Design</strong>, click things on the card and change them in <strong>Properties</strong> on
             the right. Try a new colour for the name bar.</li>
           <li>Open the <strong>Fields</strong> tab on the left. These are the parts that change per card: name, cost,
@@ -36,11 +35,11 @@ export const HELP_TOPICS: HelpTopic[] = [
           <li>Switch to <strong>Cards</strong> at the top. Click <strong>+ New card</strong> and type into its row.
             The preview on the right updates as you type.</li>
           <li>Go back to Design, move the cost somewhere else, and look at Cards again. Every card moved with it.</li>
-          <li>When you're happy, export from the right side of Cards: PNGs, or a PDF of print sheets.</li>
+          <li>Export from the right side of Cards: PNGs, or a PDF of print sheets.</li>
         </ol>
         <p className="help-note">
           Your work is saved in this browser automatically. That is handy but not a backup: use <strong>Save as
-          file</strong> now and then, and always before clearing your browser data or switching computers.
+          file</strong> before clearing your browser data or switching computers.
         </p>
       </>
     ),
@@ -53,9 +52,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       <>
         <p>
           The template is the card's layout. Everything on it is an <strong>element</strong>: a text box, a shape
-          (rectangle, ellipse, polygon or star) or a picture. Add them with the toolbar buttons, or with a single
-          key: <kbd>T</kbd> text, <kbd>R</kbd> rectangle, <kbd>E</kbd> ellipse, <kbd>P</kbd> polygon,
-          <kbd>I</kbd> picture.
+          (rectangle, ellipse, polygon or star) or a picture.
         </p>
         <h3>Moving things around</h3>
         <ul>
@@ -94,7 +91,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       <>
         <p>
           A field is a text or picture element whose content is different on every card. Select the element and tick
-          <strong> Changes per card</strong> in Properties. Give it a clear name, because that name becomes the
+          <strong> Changes per card</strong> in Properties. The name becomes the
           column heading in the Cards table and in spreadsheets.
         </p>
         <ul>
@@ -148,8 +145,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         <h3>When text doesn't fit</h3>
         <p>
           Properties warns you when text overflows its box. Tick <strong>Shrink to fit</strong> and long text gets
-          smaller until it fits, which is handy for rules boxes. Keep an eye on it, though: if a card's rules shrink
-          a lot, the card probably says too much.
+          smaller until it fits, which is handy for rules boxes.
         </p>
       </>
     ),
@@ -161,7 +157,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <>
         <p>
-          The <strong>Assets</strong> tab in Design holds every picture you can use: built-in icons, frames and sample
+          The <strong>Assets</strong> tab in Design holds built-in icons, frames and sample
           art in several styles, plus your own uploads and designs. Click a picture to add it to the card, or drag it
           to the spot you want. Frames and backgrounds fill the whole card.
         </p>
@@ -176,9 +172,8 @@ export const HELP_TOPICS: HelpTopic[] = [
           <li>Sections and style groups fold up; click a heading to open or close it.</li>
         </ul>
         <p className="help-note">
-          Templates and cards point at a picture rather than copying it. Replace or update the picture, and every card
-          that uses it changes too. Deleting a picture leaves those spots empty, and the app tells you how many
-          before it does.
+          Templates and cards point at a picture rather than copying it. Replace the picture, and every card
+          that uses it changes too.
         </p>
       </>
     ),
@@ -191,8 +186,6 @@ export const HELP_TOPICS: HelpTopic[] = [
       <>
         <p>
           The <strong>Asset designer</strong> tab is a small drawing board for icons, badges, banners and frames.
-          Start from a size on the left (<em>Icon</em>, <em>Badge</em>, <em>Banner</em> or <em>Frame</em>), then
-          build with the same tools as the template: shapes, polygons and stars, text, and pictures from the library.
         </p>
         <ul>
           <li>The background is see-through by default (the checkerboard), so your icon sits nicely on any card.</li>
@@ -237,7 +230,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         <h3>Changing many cards at once</h3>
         <p>
           Anything that's part of the template (frame, colours, positions, fonts) changes on all cards when you change
-          it in Design. Values (names, numbers, rules) are per card, so change those in the table or the spreadsheet.
+          it in Design. 
         </p>
       </>
     ),
@@ -272,11 +265,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <>
         <ul>
-          <li><strong>Autosave</strong> keeps your project in this browser. If it ever fails, a warning appears under
+          <li><strong>Autosave</strong> keeps your project in this browser. If it fails, a warning appears under
             the card.</li>
           <li><strong>Save as file</strong> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads a <code>.tcg.json</code> file
             with the template, all cards, and the uploaded pictures they use. This is your backup, and the way to
-            move a project to another computer or share it.</li>
+            move a project or share it.</li>
           <li><strong>Open…</strong> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) loads such a file.</li>
           <li><strong>Import…</strong> brings in cards made with Card Conjurer: the <code>.cardconjurer</code> file
             from "Download all saved cards", or <code>.json</code> cards plus the <code>.cct</code> template from the
@@ -301,7 +294,7 @@ export const HELP_TOPICS: HelpTopic[] = [
           Assets, Fields or Properties. Tap the lit-up button again to put it away. Pinch with two fingers to zoom.
           New, Open, Import and Save are behind <strong>☰</strong>.
         </p>
-        <p>Phones are fine for checking and small fixes. For laying out a template, a bigger screen is much easier.</p>
+        <p>Phones are fine for checking and small fixes. For laying out a template, a bigger screen is easier.</p>
         <h3>With a keyboard</h3>
         <p>
           Press <kbd>?</kbd> or click <strong>⌨</strong> to see every shortcut. Buttons also show theirs when you hover
@@ -320,8 +313,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     body: (
       <>
         <p>
-          You already know what makes a card <em>play</em> well. Making it <em>read</em> well comes down to a few
-          habits. Graphic designers usually sum them up as <strong>contrast, repetition, alignment and
+          You may know what makes a card <em>play</em> well. Making it <em>read</em> well comes down to a few
+          habits. Graphic designers sum them up as <strong>contrast, repetition, alignment and
           proximity</strong>.
         </p>
         <ul>
@@ -437,14 +430,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       <>
         <ol>
           <li><strong>Collect references first.</strong> Five to ten cards from games you like, and note what you like
-            about each one. Copying a layout idea is fine; copying the art or trade dress isn't.</li>
-          <li><strong>Make the ugliest card first.</strong> Grey boxes and plain text, but with your longest name and
-            your wordiest rules text. If that card works, the pretty version will too.</li>
+            about each one. Copying a layout idea is fine; copying art or trade dress isn't.</li>
+          <li><strong>Make a card.</strong> Grey boxes and plain text.</li>
           <li><strong>Pick colours last.</strong> Get the layout right in greys, then add the scheme.</li>
           <li><strong>Test with real cards.</strong> Fill in a dozen real cards from your set and look at them side by
             side. Problems show up between cards, not on one.</li>
-          <li><strong>Print and play.</strong> Five minutes of actual play tells you more than an hour of staring:
-            what can people read across the table, and what do they keep asking about?</li>
+          <li><strong>Print and play.</strong> What can people read across the table, and what do they keep asking about?</li>
         </ol>
       </>
     ),
