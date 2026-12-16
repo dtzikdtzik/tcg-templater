@@ -15,6 +15,8 @@ A browser app for designing trading-card-game card templates, cards, and decks.
 
 Change the template at any time and every card follows.
 
+New to the app? Click **📖 Instructions** in the top bar (or press F1) for a how-to and some card design advice.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) (version 22 or newer). Then, in this folder:

@@ -26,6 +26,7 @@ import { PropertiesPanel } from './panels/PropertiesPanel'
 import { ImportDialog } from './panels/ImportDialog'
 import { NewProjectDialog } from './panels/NewProjectDialog'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
+import { HelpDialog } from './help/HelpDialog'
 import { Toolbar } from './panels/Toolbar'
 import type { ImportResult } from './importers/cardconjurer'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
@@ -380,6 +381,8 @@ function App() {
   // ----- Keyboard shortcuts -----
 
   const [showShortcuts, setShowShortcuts] = useState(false)
+  // The Instructions pop-up (see help/).
+  const [showHelp, setShowHelp] = useState(false)
   // Shared by both designers, so you can copy from one and paste in the other.
   const [clipboard, setClipboard] = useState<Clipboard>(null)
 
@@ -404,6 +407,7 @@ function App() {
   const notInAssets = mode !== 'assets'
   const generalShortcuts: Shortcut[] = [
     { group: 'General', label: 'Show this list', keys: ['?'], run: () => setShowShortcuts(true) },
+    { group: 'General', label: 'Instructions', keys: ['F1'], whileTyping: true, run: () => setShowHelp(true) },
     { group: 'General', label: 'Undo', keys: ['Mod+Z'], enabled: notInAssets, run: history.undo },
     { group: 'General', label: 'Redo', keys: ['Mod+Shift+Z', 'Mod+Y'], enabled: notInAssets, run: history.redo },
     { group: 'General', label: 'Save as file', keys: ['Mod+S'], enabled: notInAssets, whileTyping: true,
@@ -500,11 +504,19 @@ function App() {
             title={withKeys('Write a quick note', 'N')} aria-label="Write a quick note">
             ✎<span className="long-label"> Note</span>
           </button>
+          <button type="button" className="help-button" onClick={() => setShowHelp(true)}
+            title={withKeys('How to use the app, plus design tips', 'F1')} aria-label="Instructions">
+            <span aria-hidden>📖</span><span className="help-button-label">Instructions</span>
+          </button>
           <button type="button" className="shortcuts-button" onClick={() => setShowShortcuts(true)}
             title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</button>
         </header>
 
         {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
+        {showHelp && (
+          <HelpDialog onClose={() => setShowHelp(false)}
+            onShowShortcuts={() => { setShowHelp(false); setShowShortcuts(true) }} />
+        )}
         {showNew && <NewProjectDialog onPick={startProject} onClose={() => setShowNew(false)} />}
         {noteDialog && (
           <QuickNoteDialog

@@ -512,7 +512,39 @@ Try this: start from the Minimalist sample, then swap its frame for *Dark Frame*
 3. In `phoneNavItems()` in App.tsx, change the icons or labels of the bottom bar.
 4. Harder: the phone layout starts at 760 pixels wide. Change it in **both** places (`PHONE_QUERY` in mobile.ts and the `@media` line in App.css) and see why they have to match.
 
-## Step 13: Rulebook, keywords and design notes
+## Step 13: Instructions inside the app
+
+### What you can do now
+
+- Click **📖 Instructions** in the top bar (or press **F1**) for a guide to using the app, with a page per topic: a ten-minute first set, templates, fields, text, the asset library, the asset designer, cards and spreadsheets, exporting and printing, files, and phones.
+- A **Design advice** section has short pages on layout, colour (including how to choose a colour scheme for factions) and a design routine, each with links to tools and books.
+- The Instructions remember the page you read last. On phones, a drop-down at the top picks the page.
+
+This guide (GUIDE.md) is about how the code works. The in-app Instructions are about using the app, so the two don't repeat each other.
+
+### The new files
+
+| File | What it does |
+| --- | --- |
+| `src/help/topics.tsx` | Every page of the Instructions, written as JSX. |
+| `src/help/HelpDialog.tsx` | The pop-up: the topic list, the page, and the ← / → buttons. |
+| `src/help/HelpBits.tsx` | Small pieces for the pages: links that open in a new tab, and rows of colour swatches. |
+
+### Ideas worth knowing
+
+**Content as data.** Each page is an object in the `HELP_TOPICS` list with an `id`, a `title`, a `section` and a `body`. The dialog doesn't know anything about the pages themselves; it just lists them and shows the chosen one. Adding a page means adding one object, and it shows up in the list, the phone drop-down and the ← / → buttons automatically.
+
+**JSX is just values.** `body` holds a piece of JSX (`<>…</>`), stored in a list like any other value, and only drawn when the dialog puts it on screen.
+
+**Why two components in their own file?** React's "fast refresh" (the instant update while `npm run dev` runs) only works when a file exports either components or other things, not both. `topics.tsx` exports a list, so the little `Ref` and `Swatches` components live in `HelpBits.tsx`.
+
+### Try this yourself
+
+1. Add a new page to `HELP_TOPICS`, for example "House rules for my set", and open it in the app.
+2. In the Colour page, change one of the `<Swatches colors={…}>` rows to the colours of your own factions.
+3. In App.css, find `max-width: 1499px` and see when the "Instructions" label hides itself as you resize the window.
+
+## Step 14: Rulebook, keywords and design notes
 
 ### What you can do now
 
@@ -536,6 +568,8 @@ Try this: start from the Minimalist sample, then swap its frame for *Dark Frame*
 | `src/rules/CardInfo.tsx` | The keywords and notes shown under the card preview on the Cards tab. |
 | `src/project/storage.ts` | Saves and reads the three new lists, and packs icons used in the rules into the file. |
 | `src/App.tsx` | The Rules tab, the ✎ Note button, the N and Alt+4 shortcuts, and jumping to what a note is about. |
+| `src/help/topics.tsx` | A new Instructions page, "Rulebook, keywords and notes". |
+| `src/App.css` | The "Rules tab" styles, print styles, and shorter tab names on phones (where ⌨ is now hidden to make room). |
 
 ### Ideas worth knowing
 
