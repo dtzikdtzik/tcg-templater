@@ -30,13 +30,17 @@ import { Toolbar } from './panels/Toolbar'
 import type { ImportResult } from './importers/cardconjurer'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
 import type { SampleProject } from './project/samples'
-import type { Card, Project } from './project/types'
+import type { Card, Keyword, Note, NoteTarget, Project } from './project/types'
+import { CardInfo } from './rules/CardInfo'
+import { allTags, targetLabel } from './rules/model'
+import { QuickNoteDialog } from './rules/QuickNoteDialog'
+import { type RulesPage, RulesView } from './rules/RulesView'
 import { isTyping, type Shortcut, useShortcuts, withKeys } from './shortcuts'
 import { useFitWhen, usePhone, usePinchZoom } from './mobile'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
-type Mode = 'design' | 'cards' | 'assets'
+type Mode = 'design' | 'cards' | 'assets' | 'rules'
 // On phones, the side panels slide up from the bottom one at a time.
 // 'left' and 'right' say which one is up, null means none (just the card).
 type Sheet = 'left' | 'right' | null
@@ -71,6 +75,8 @@ function App() {
   )
 
   const [mode, setMode] = useState<Mode>('design')
+  // Which section of the Rules tab is open.
+  const [rulesPage, setRulesPage] = useState<RulesPage>(null)
 
   // ----- Phones -----
   // `phone` is true on small screens (see mobile.ts). The layout itself is
@@ -327,6 +333,50 @@ function App() {
     setSelectedCardId(result.project.cards[0]?.id ?? null)
   }
 
+  // ----- Rules and notes -----
+
+  // The quick note pop-up, and what the new note will be about.
+  const [noteDialog, setNoteDialog] = useState<{ about?: NoteTarget } | null>(null)
+
+  // What you're looking at right now, which a quick note gets attached to:
+  // the selected element in Design, the selected card in Cards, or the open
+  // section or keyword in Rules.
+  function currentTarget(): NoteTarget | undefined {
+    if (mode === 'design' && selectedId) return { kind: 'element', id: selectedId }
+    if (mode === 'cards' && selectedCardId) return { kind: 'card', id: selectedCardId }
+    if (mode === 'rules' && rulesPage?.kind === 'section') return { kind: 'rule', id: rulesPage.id }
+    if (mode === 'rules' && rulesPage?.kind === 'glossary' && rulesPage.keywordId) {
+      return { kind: 'keyword', id: rulesPage.keywordId }
+    }
+    return undefined
+  }
+
+  const addNote = (note: Note) => {
+    changeProject((p) => ({ ...p, notes: [...(p.notes ?? []), note] }))
+    setNoteDialog(null)
+  }
+  const changeNote = (id: string, note: Note | null) =>
+    changeProject((p) => ({ ...p, notes: (p.notes ?? []).flatMap((n) => (n.id !== id ? [n] : note ? [note] : [])) }))
+
+  // Jumps to what a note (or keyword link) points at, on whichever tab it's on.
+  function openTarget(target: NoteTarget) {
+    showSheet(null)
+    if (target.kind === 'card') {
+      setSelectedCardId(target.id)
+      setMode('cards')
+    } else if (target.kind === 'element') {
+      setSelectedId(target.id)
+      setMode('design')
+    } else if (target.kind === 'rule') {
+      setRulesPage({ kind: 'section', id: target.id })
+      setMode('rules')
+    } else {
+      setRulesPage({ kind: 'glossary', keywordId: target.id })
+      setMode('rules')
+    }
+  }
+  const openKeyword = (keyword: Keyword) => openTarget({ kind: 'keyword', id: keyword.id })
+
   // ----- Keyboard shortcuts -----
 
   const [showShortcuts, setShowShortcuts] = useState(false)
@@ -364,6 +414,8 @@ function App() {
     { group: 'General', label: 'Go to Cards', keys: ['Alt+2'], whileTyping: true, run: () => setMode('cards') },
     { group: 'General', label: 'Go to Asset designer', keys: ['Alt+3'], whileTyping: true,
       run: () => setMode('assets') },
+    { group: 'General', label: 'Go to Rules', keys: ['Alt+4'], whileTyping: true, run: () => setMode('rules') },
+    { group: 'General', label: 'Write a quick note', keys: ['N'], run: () => setNoteDialog({ about: currentTarget() }) },
   ]
   // Esc also deselects (that one is in the designers' lists), but only when
   // you're not typing. This one only leaves the text box when you are.
@@ -378,7 +430,7 @@ function App() {
 
   return (
     <AssetsContext.Provider value={assetsById}>
-      <div className={['app', mode === 'cards' && 'cards-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
+      <div className={['app', mode === 'cards' && 'cards-mode', mode === 'rules' && 'rules-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
         .filter(Boolean).join(' ')}>
         <header className="topbar">
           <h1>TCG Templater</h1>
@@ -393,7 +445,12 @@ function App() {
             </button>
             <button type="button" role="tab" aria-selected={mode === 'assets'} onClick={() => setMode('assets')}
               title={withKeys('Asset designer', 'Alt+3')}>
-              Asset designer
+              {/* Phones only have room for the short name (see App.css). */}
+              <span className="long-label">Asset designer</span><span className="short-label">Assets</span>
+            </button>
+            <button type="button" role="tab" aria-selected={mode === 'rules'} onClick={() => setMode('rules')}
+              title={withKeys('Rulebook, keywords and design notes', 'Alt+4')}>
+              Rules
             </button>
           </div>
           {mode === 'assets' ? (
@@ -439,12 +496,25 @@ function App() {
                 title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
             </div>
           )}
+          <button type="button" className="note-button" onClick={() => setNoteDialog({ about: currentTarget() })}
+            title={withKeys('Write a quick note', 'N')} aria-label="Write a quick note">
+            ✎<span className="long-label"> Note</span>
+          </button>
           <button type="button" className="shortcuts-button" onClick={() => setShowShortcuts(true)}
             title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">⌨</button>
         </header>
 
         {showShortcuts && <ShortcutsDialog shortcuts={shortcuts} onClose={() => setShowShortcuts(false)} />}
         {showNew && <NewProjectDialog onPick={startProject} onClose={() => setShowNew(false)} />}
+        {noteDialog && (
+          <QuickNoteDialog
+            about={noteDialog.about}
+            aboutLabel={noteDialog.about && targetLabel(noteDialog.about, history.present)}
+            tags={allTags(history.present.notes ?? [])}
+            onSave={addNote}
+            onClose={() => setNoteDialog(null)}
+          />
+        )}
         {showImport && <ImportDialog library={uploads} onImport={finishImport} onClose={() => setShowImport(false)} />}
 
         {mode === 'assets' && (
@@ -474,6 +544,30 @@ function App() {
             onSelectCard={setSelectedCardId}
             onChangeCards={changeCards}
             onEditTemplate={() => setMode('design')}
+            previewExtras={selectedCardId && cards.some((c) => c.id === selectedCardId) && (
+              <CardInfo
+                project={history.present}
+                card={cards.find((c) => c.id === selectedCardId)!}
+                onKeyword={openKeyword}
+                onChangeNote={changeNote}
+                onOpenTarget={openTarget}
+                onNewNote={(about) => setNoteDialog({ about })}
+              />
+            )}
+          />
+        )}
+
+        {mode === 'rules' && (
+          <RulesView
+            project={history.present}
+            onChange={changeProject}
+            page={rulesPage}
+            onPage={(page) => {
+              setRulesPage(page)
+              showSheet(null)
+            }}
+            onOpenTarget={openTarget}
+            onNewNote={(about) => setNoteDialog({ about })}
           />
         )}
 
@@ -585,6 +679,13 @@ function phoneNavItems(mode: Mode): PhoneNavItem[] {
     return [
       { label: 'Table', icon: '▦', sheet: null },
       { label: 'Preview & export', icon: '▭', sheet: 'right' },
+    ]
+  }
+  if (mode === 'rules') {
+    return [
+      { label: 'Sections', icon: '☰', sheet: 'left' },
+      { label: 'Rules', icon: '§', sheet: null },
+      { label: 'Notes', icon: '✎', sheet: 'right' },
     ]
   }
   if (mode === 'assets') {

@@ -33,15 +33,21 @@ export function parseProject(text: string): LoadedProject {
   const data = JSON.parse(text)
   if (data && typeof data === 'object' && data.template && Array.isArray(data.cards)) {
     const { template, assets } = parseTemplate(JSON.stringify(data.template))
-    return { project: { template, cards: data.cards }, assets: [...assets, ...(data.assets ?? [])] }
+    // Rules, keywords and notes are only in files saved after they were added.
+    const extras = {
+      rules: Array.isArray(data.rules) ? data.rules : undefined,
+      glossary: Array.isArray(data.glossary) ? data.glossary : undefined,
+      notes: Array.isArray(data.notes) ? data.notes : undefined,
+    }
+    return { project: { template, cards: data.cards, ...extras }, assets: [...assets, ...(data.assets ?? [])] }
   }
   const { template, assets } = parseTemplate(text)
   return { project: { template, cards: [] }, assets }
 }
 
 // Saves the project as a .json file, including the uploaded pictures that the
-// template or any card uses (as pictures, or as icons in text), so the file
-// works on another computer.
+// template, any card or the rules use (as pictures, or as icons in text), so
+// the file works on another computer.
 export function downloadProject(project: Project, library: Map<string, Asset>) {
   const used = new Set<string>()
   for (const el of project.template.elements) {
@@ -54,8 +60,11 @@ export function downloadProject(project: Project, library: Map<string, Asset>) {
       for (const text of texts) iconsInText(text, library).forEach((id) => used.add(id))
     }
   }
+  const rulesTexts = [...(project.rules ?? []), ...(project.glossary ?? [])].map((r) => r.text)
+  for (const text of rulesTexts) iconsInText(text, library).forEach((id) => used.add(id))
   const assets = [...used].map((id) => library.get(id)).filter((a) => a && !a.builtIn)
-  const file = { version: TEMPLATE_VERSION, template: project.template, cards: project.cards, assets }
+  const { template, cards, rules, glossary, notes } = project
+  const file = { version: TEMPLATE_VERSION, template, cards, rules, glossary, notes, assets }
   downloadBlob(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     `${project.template.name || 'project'}.tcg.json`)
 }
