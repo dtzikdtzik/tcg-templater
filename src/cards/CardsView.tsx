@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { CardCanvas } from '../editor/CardCanvas'
 import { pickFiles } from '../editor/storage'
 import type { Template } from '../editor/types'
@@ -25,6 +25,8 @@ type Props = {
   // Changes the card list. `mergeKey` merges quick edits into one undo step.
   onChangeCards: (update: (cards: Card[]) => Card[], mergeKey?: string) => void
   onEditTemplate: () => void
+  // Shown under the preview: keywords and notes for the selected card.
+  previewExtras?: ReactNode
 }
 
 // The Cards screen: a spreadsheet-like table with one row per card and one
@@ -183,6 +185,7 @@ export function CardsView(props: Props) {
         ) : (
           <p className="hint">Select a card to preview it.</p>
         )}
+        {props.previewExtras}
 
         <h3>Export</h3>
         <div className="export-buttons">

@@ -543,3 +543,50 @@ This guide (GUIDE.md) is about how the code works. The in-app Instructions are a
 1. Add a new page to `HELP_TOPICS`, for example "House rules for my set", and open it in the app.
 2. In the Colour page, change one of the `<Swatches colors={…}>` rows to the colours of your own factions.
 3. In App.css, find `max-width: 1499px` and see when the "Instructions" label hides itself as you resize the window.
+
+## Step 14: Rulebook, keywords and design notes
+
+### What you can do now
+
+- A fourth tab, **Rules** (Alt+4), holds your game's rulebook. The sections are listed on the left; **Start with an outline** gives you the chapters most card games have (Overview, Components, Setup, Turn structure, Card types, Winning). Add, rename, reorder and delete sections as you like.
+- You write on the left and see the result on the right. The writing uses a small piece of **Markdown**: `# Heading`, `- bullet`, `1. step`, `> example box`, plus the same `**bold**`, `*italic*`, `__underline__` and `{Icon}` codes your cards use. **Formatting help** above the text lists them all.
+- **Keywords** (under Glossary) explain words like "Flying" once. Wherever a keyword's name appears in your rules it becomes a link, **Used on N cards** lists every card that has it, and on the Cards tab the preview shows the reminder text of each keyword on the selected card. **Maybe keywords?** suggests words that are bold on your cards but not in the glossary yet.
+- **✎ Note** in the top bar (or the **N** key, on any tab) opens a quick note. It's attached to what you're looking at: the selected element in Design, the selected card in Cards, or the open section or keyword in Rules. Tag notes (balance, wording, art, playtest, idea, or your own), and find them all on the right of the Rules tab. From there you can mark a note done, jump to what it's about, or copy it into the open rules section with **→ Rules**.
+- **Download as Markdown** saves the rulebook as a text file that Word, Google Docs and note apps can open. **Print or save as PDF** prints only the rulebook, with icons; pick "Save as PDF" as the printer.
+- Rules, keywords and notes are saved with the project (autosave and **Save as file**), and undo works for them too.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/project/types.ts` | The new `RuleSection`, `Keyword` and `Note` types, and three optional lists on `Project`. |
+| `src/rules/model.ts` | Plain functions: finding keywords in text, which cards use which keyword, suggestions, note labels, Markdown export. |
+| `src/rules/RichText.tsx` | Turns rules text into formatted text with icons and keyword links. |
+| `src/rules/RulesView.tsx` | The Rules tab: sections, editor, glossary, notes panel and the print-only version. |
+| `src/rules/QuickNoteDialog.tsx` | The quick note pop-up. |
+| `src/rules/NotesList.tsx` | A list of notes, used on the Rules tab and under the card preview. |
+| `src/rules/CardInfo.tsx` | The keywords and notes shown under the card preview on the Cards tab. |
+| `src/project/storage.ts` | Saves and reads the three new lists, and packs icons used in the rules into the file. |
+| `src/App.tsx` | The Rules tab, the ✎ Note button, the N and Alt+4 shortcuts, and jumping to what a note is about. |
+| `src/help/topics.tsx` | A new Instructions page, "Rulebook, keywords and notes". |
+| `src/App.css` | The "Rules tab" styles, print styles, and shorter tab names on phones (where ⌨ is now hidden to make room). |
+
+### Ideas worth knowing
+
+**Optional fields keep old files working.** `rules?: RuleSection[]` means "may be missing". Files saved before this step simply don't have it, and the code reads it as `project.rules ?? []` ("or an empty list"). No version number had to change.
+
+**One source of truth, many views.** A keyword is stored once. The links in the rules, the "Used on N cards" list and the reminder text on the Cards tab are all *computed* from it every time, so they can never disagree. Rename a keyword and all of them follow.
+
+**Regular expressions.** To find keywords, `keywordPattern()` builds one search pattern out of all their names, like `(Flying|First Strike)`. The `(?<!...)` and `(?!...)` parts say "no letter right before or after", so "Fly" doesn't match inside "Flying". The `i` flag ignores capitals.
+
+**Print styles.** The rulebook for printing is always on the page, just hidden. A `@media print` rule in App.css hides everything else and shows it, only while printing. That's why printing gets real icons and fonts without a PDF library.
+
+**Focus inside a pop-up.** A `<dialog>` puts the cursor on its first button when it opens. For the quick note that was the ✕ button, so typing a space closed it! The fix is to move focus to the text box ourselves right after `showModal()`.
+
+### Try this yourself
+
+1. Click **Start with an outline**, then write a turn structure that uses an icon code from your cards.
+2. Add a keyword that appears on some of your cards and check **Used on N cards**. Click a card name to jump to it.
+3. In Cards, select a card and press N. Write a note, tag it "balance", then find it on the Rules tab.
+4. In `STARTER_TAGS` in `src/rules/model.ts`, change the tags every note offers.
+5. Harder: in `readLine()` in RichText.tsx, add a new kind of line, for example `! text` for a warning box, and give it a style in App.css.

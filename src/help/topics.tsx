@@ -259,6 +259,44 @@ export const HELP_TOPICS: HelpTopic[] = [
     ),
   },
   {
+    id: 'rules',
+    title: 'Rulebook, keywords and notes',
+    section: 'Using the app',
+    body: (
+      <>
+        <p>
+          The <strong>Rules</strong> tab (<kbd>Alt</kbd>+<kbd>4</kbd>) keeps your game's rules next to its cards.
+        </p>
+        <h3>Writing the rules</h3>
+        <ul>
+          <li>Click <strong>Start with an outline</strong> for the usual chapters (Setup, Turn structure, Winning…),
+            or <strong>+ Section</strong> for an empty one. Use ↑ and ↓ to reorder them.</li>
+          <li>Write on the left and see the result on the right. Start a line with <code>#</code> for a heading,
+            <code>-</code> for a bullet, <code>1.</code> for a numbered step, or <code>&gt;</code> for an example box.
+            Bold, italic and <code>{'{Icon}'}</code> codes work just like on cards.</li>
+          <li><strong>Download as Markdown</strong> gives you a text file for Word or Google Docs.
+            <strong> Print or save as PDF</strong> prints only the rulebook.</li>
+        </ul>
+        <h3>Keywords</h3>
+        <ul>
+          <li>Under <strong>Glossary → Keywords</strong>, explain each keyword once, like "Flying: can only be blocked
+            by Flying units".</li>
+          <li>Keywords in your rules become links. <strong>Used on N cards</strong> lists every card with that
+            keyword, and the Cards tab shows the reminder text under the preview.</li>
+          <li><strong>Maybe keywords?</strong> lists words that are bold on your cards but not in the glossary yet.</li>
+        </ul>
+        <h3>Quick notes</h3>
+        <p>
+          Press <kbd>N</kbd> or click <strong>✎ Note</strong> on any tab to jot something down without stopping. The
+          note is attached to what you're looking at: the selected card, template element, rules section or
+          keyword. Add tags like <em>balance</em> or <em>playtest</em>. All notes are listed on the right of the Rules
+          tab, where you can tick them off, jump to what they're about, or copy one into the rules with
+          <strong> → Rules</strong>.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'files',
     title: 'Saving, opening and importing',
     section: 'Using the app',
@@ -268,8 +306,8 @@ export const HELP_TOPICS: HelpTopic[] = [
           <li><strong>Autosave</strong> keeps your project in this browser. If it fails, a warning appears under
             the card.</li>
           <li><strong>Save as file</strong> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) downloads a <code>.tcg.json</code> file
-            with the template, all cards, and the uploaded pictures they use. This is your backup, and the way to
-            move a project or share it.</li>
+            with the template, all cards, the rulebook and notes, and the uploaded pictures they use. This is your backup, and the way to
+            move a project to another computer or share it.</li>
           <li><strong>Open…</strong> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) loads such a file.</li>
           <li><strong>Import…</strong> brings in cards made with Card Conjurer: the <code>.cardconjurer</code> file
             from "Download all saved cards", or <code>.json</code> cards plus the <code>.cct</code> template from the

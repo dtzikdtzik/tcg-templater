@@ -534,7 +534,12 @@ button.danger {
 
 .mode-tabs {
   margin: 0;
-  min-width: 300px;
+  min-width: 380px;
+}
+
+.mode-tabs button {
+  padding: 4px 10px;
+  white-space: nowrap;
 }
 
 /* ----- Cards mode ----- */
@@ -1196,7 +1201,444 @@ kbd {
   margin: 0 0 4px;
 }
 
+/* ----- Rules tab ----- */
+
+.app.rules-mode {
+  grid-template-columns: 220px 1fr 300px;
+}
+
+.rules-toc {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.rules-toc button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.rules-toc button[aria-current='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Numbers in front of the sections, like a table of contents. */
+.rules-toc {
+  counter-reset: section;
+}
+
+ol.rules-toc button::before {
+  counter-increment: section;
+  content: counter(section) '.';
+  min-width: 1.4em;
+  color: var(--muted);
+}
+
+/* A small dot on a section that has open notes. */
+.note-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #e0a030;
+}
+
+.rules-main {
+  grid-area: work;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  background: var(--workspace);
+}
+
+.rules-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rules-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.rules-title {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 18px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.rules-title:hover,
+.rules-title:focus {
+  border-color: var(--border);
+  background: #fff;
+}
+
+.rules-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.format-help {
+  font-size: 13px;
+}
+
+.format-help summary {
+  padding: 4px 0;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.format-help td {
+  padding: 2px 12px 2px 0;
+}
+
+/* Writing on the left, how it looks on the right. */
+.rules-editor {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 300px;
+}
+
+.rules-editor textarea {
+  width: 100%;
+  min-height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  line-height: 1.5;
+  resize: none;
+}
+
+.rules-preview {
+  padding: 4px 16px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Rules text reads like a printed rulebook. */
+.rich-text {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.rich-text h3 {
+  margin: 16px 0 6px;
+  font-size: 18px;
+}
+
+.rich-text h4 {
+  margin: 14px 0 4px;
+  font-size: 15px;
+}
+
+.rich-text p,
+.rich-text ul,
+.rich-text ol {
+  margin: 10px 0;
+}
+
+.rich-text blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: #f6f1e4;
+  border-left: 3px solid #d2b87a;
+  border-radius: 4px;
+}
+
+.rich-icon {
+  height: 1.15em;
+  width: auto;
+  vertical-align: -0.2em;
+}
+
+/* Keywords look like words with a dotted underline, not like buttons. */
+.keyword-link {
+  padding: 0;
+  border: none;
+  border-bottom: 1px dotted currentColor;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: #6a3fb0;
+  min-height: 0;
+}
+
+.keyword-link:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+/* ----- Keyword glossary ----- */
+
+.glossary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+}
+
+.glossary h3 {
+  margin: 16px 0 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.glossary .hint {
+  margin: 0;
+}
+
+.keyword-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.keyword-row.focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.keyword-top {
+  display: flex;
+  gap: 6px;
+}
+
+.keyword-top input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.keyword-row textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.keyword-preview {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 14px;
+}
+
+.keyword-usage summary {
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.keyword-usage .button-row {
+  margin: 6px 0 0;
+}
+
+/* ----- Design notes ----- */
+
+.notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.notes-header h2,
+.notes-header h3 {
+  margin: 0;
+}
+
+.card-info .notes-header {
+  margin-top: 16px;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.note {
+  padding: 8px 10px;
+  background: #fffbea;
+  border: 1px solid #eadfb0;
+  border-radius: 6px;
+}
+
+.note.done {
+  opacity: 0.6;
+}
+
+.note.done .note-text {
+  text-decoration: line-through;
+}
+
+.note-text {
+  margin: 0 0 6px;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+.note-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+
+.note-meta .hint {
+  font-size: 12px;
+}
+
+.note-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.note-actions button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.tag {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.tag[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tag.small {
+  padding: 0 8px;
+  background: #f1ead2;
+  border-color: transparent;
+}
+
+.new-tag {
+  padding: 2px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+/* A button that looks like a link. */
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  min-height: 0;
+}
+
+.link-button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.note-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.note-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.note-dialog textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.note-about {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.card-keywords {
+  margin: 0;
+  font-size: 13px;
+}
+
+.card-keywords div {
+  margin-bottom: 6px;
+}
+
+.card-keywords dd {
+  margin: 2px 0 0 12px;
+  font-family: Georgia, serif;
+}
+
+/* Only appears on paper (see @media print at the end). */
+.rulebook-print {
+  display: none;
+}
+
 /* ----- Phones ----- */
+
+/* Short button names are only for phones (see below). */
+.short-label {
+  display: none;
+}
 
 /* The bottom bar and the ☰ menu button only exist on phones. */
 .phone-nav,
@@ -1213,7 +1655,8 @@ kbd {
    computer; only where they sit changes. */
 @media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
   .app,
-  .app.cards-mode {
+  .app.cards-mode,
+  .app.rules-mode {
     /* minmax(0, ...) lets the column be narrower than its widest content
        (like the toolbar), which then scrolls instead of widening the page. */
     grid-template-columns: minmax(0, 1fr);
@@ -1329,7 +1772,22 @@ kbd {
   }
 
   .mode-tabs button {
+    padding: 4px 6px;
     white-space: nowrap;
+  }
+
+  /* No room for ⌨ next to four tabs. Press ? or use the link in Instructions. */
+  .shortcuts-button {
+    display: none;
+  }
+
+  /* Short button names where long ones don't fit. */
+  .long-label {
+    display: none;
+  }
+
+  .short-label {
+    display: inline;
   }
 
   /* The toolbar gets its own row, which scrolls sideways if it doesn't fit. */
@@ -1440,7 +1898,8 @@ kbd {
    right instead of from below, leaving the card its full height. */
 @media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
   .app,
-  .app.cards-mode {
+  .app.cards-mode,
+  .app.rules-mode {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -1510,5 +1969,58 @@ kbd {
   textarea,
   select {
     font-size: 16px;
+  }
+}
+
+/* ----- Rules tab on phones ----- */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  /* Writing and preview go one under the other. */
+  .rules-editor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(200px, 1fr) auto;
+  }
+
+  .rules-main {
+    padding: 8px;
+  }
+
+  .note-dialog {
+    max-height: calc(100dvh - 24px);
+    padding: 12px;
+  }
+}
+
+/* ----- Printing the rulebook ----- */
+/* "Print or save as PDF" on the Rules tab prints only the rulebook. */
+@media print {
+  .app.rules-mode {
+    display: block;
+    height: auto;
+  }
+
+  .app.rules-mode > :not(.rulebook-print) {
+    display: none !important;
+  }
+
+  .app.rules-mode .rulebook-print {
+    display: block;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .rulebook-print section {
+    break-inside: avoid-page;
+  }
+
+  .rulebook-print .keyword-link {
+    color: inherit;
+    border: none;
+  }
+
+  .rulebook-print dt {
+    font-weight: 700;
+  }
+
+  .rulebook-print dd {
+    margin: 0 0 8px 16px;
   }
 }
