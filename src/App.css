@@ -934,6 +934,178 @@ kbd {
   text-decoration: underline;
 }
 
+/* ----- Instructions ----- */
+
+.help-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* On narrower screens only the 📖 shows, so the top bar stays on one row. */
+@media (max-width: 1499px) {
+  .help-button-label {
+    display: none;
+  }
+}
+
+.help-dialog {
+  width: min(980px, calc(100vw - 32px));
+  height: min(720px, calc(100vh - 64px));
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* The dialog only becomes a flex column while it's open, so it still hides
+   itself properly when closed. */
+.help-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.help-dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+/* Topics on the left, the page on the right; each scrolls on its own. */
+.help-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.help-nav {
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  padding-right: 12px;
+}
+
+.help-nav h3 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.help-nav section:first-child h3 {
+  margin-top: 0;
+}
+
+.help-nav button {
+  display: block;
+  width: 100%;
+  margin: 2px 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+}
+
+.help-nav button[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.help-nav .help-shortcuts-link {
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+/* Only on phones (see below). */
+.help-select {
+  display: none;
+}
+
+.help-page {
+  overflow-y: auto;
+  padding-right: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 68ch;
+}
+
+.help-page h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.help-page h3 {
+  margin: 20px 0 4px;
+  font-size: 15px;
+}
+
+.help-page li {
+  margin: 4px 0;
+}
+
+.help-page code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--workspace);
+  font-size: 13px;
+}
+
+.help-page kbd {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.help-page a {
+  color: var(--accent);
+}
+
+.help-note {
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--accent-soft);
+}
+
+.help-refs li {
+  margin: 6px 0;
+}
+
+.help-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.help-swatches span {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  flex: none;
+}
+
+.help-swatches em {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.help-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 /* ----- New project dialog ----- */
 
 .new-project-dialog {
@@ -1225,6 +1397,33 @@ kbd {
   .new-project-dialog {
     max-height: calc(100dvh - 24px);
     padding: 12px;
+  }
+
+  .help-dialog {
+    width: calc(100vw - 16px);
+    height: calc(100dvh - 24px);
+    padding: 12px;
+  }
+
+  /* Only the 📖 shows in the crowded top bar. */
+  .help-button-label {
+    display: none;
+  }
+
+  /* The topic list becomes a drop-down above the page. */
+  .help-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .help-nav {
+    display: none;
+  }
+
+  .help-select {
+    display: block;
+    width: 100%;
   }
 
   .sample-grid {
