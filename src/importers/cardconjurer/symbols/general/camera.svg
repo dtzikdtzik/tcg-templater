@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="94" height="73" viewBox="0 0 94 73" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <path d="M19,7.5L19,11L9,11L9,7.5C9,6.12 10.12,5 11.5,5L16.5,5C17.88,5 19,6.12 19,7.5ZM84.8,73L9.2,73C4.122,73 0,68.878 0,63.8L0,23.2C0,18.122 4.122,14 9.2,14C9.2,14 19.03,14 19.045,14C21.429,13.994 23.059,12.963 24,11L27,3C27.634,1.06 28.982,0.08 31,0L63,0C65.018,0.08 66.366,1.06 67,3L70,11C70.941,12.963 72.571,13.994 74.955,14C74.97,14 84.8,14 84.8,14C89.878,14 94,18.122 94,23.2L94,63.8C94,68.878 89.878,73 84.8,73ZM47,20C34.582,20 24.5,30.082 24.5,42.5C24.5,54.918 34.582,65 47,65C59.418,65 69.5,54.918 69.5,42.5C69.5,30.082 59.418,20 47,20ZM47,28C55.003,28 61.5,34.497 61.5,42.5C61.5,50.503 55.003,57 47,57C38.997,57 32.5,50.503 32.5,42.5C32.5,34.497 38.997,28 47,28Z" style="fill:white;"/>
+</svg>

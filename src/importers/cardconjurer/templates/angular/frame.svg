@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="1500" height="2100" viewBox="0 0 1500 2100" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g id="Masks">
+        <path id="Frame" d="M95.929,190.071L30,256L30,55C30,41.202 41.202,30 55,30L1445,30C1458.8,30 1470,41.202 1470,55L1470,256L1404.07,190.071L1464.14,130L1397.07,62.929C1395.2,61.054 1392.65,60 1390,60L110,60C107.348,60 104.804,61.054 102.929,62.929L35.858,130L95.929,190.071ZM52.929,1902.93L30,1880L30,1194L96,1260L123.808,1260L107.929,1275.88C106.054,1277.75 105,1280.3 105,1282.95L105,1851.34C104.25,1851.77 103.552,1852.31 102.929,1852.93L52.929,1902.93ZM1376.19,1260L1404,1260L1470,1194L1470,1880L1447.07,1902.93L1397.07,1852.93C1396.45,1852.31 1395.75,1851.77 1395,1851.34L1395,1282.95C1395,1280.3 1393.95,1277.75 1392.07,1275.88L1376.19,1260Z" style="fill:rgb(0,0,255);"/>
+    </g>
+</svg>

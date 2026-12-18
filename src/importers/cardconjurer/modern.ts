@@ -5,6 +5,7 @@ import { newCardId } from '../../project/cards'
 import type { Card } from '../../project/types'
 import type { CctTemplate } from './cct'
 import type { ImportOptions, ImportResult } from './index'
+import { builtInSymbols } from './builtinTemplates'
 import { AssetBag, makeCanvas, PictureLoader, sizeOf } from './pictures'
 import { codesIn, convertText } from './textCodes'
 
@@ -44,6 +45,9 @@ export type ModernLayer = {
   src?: string
   bounds?: Bounds
   filters?: { type: string; color?: string }[]
+  // Cut-outs, like "only the right half" or "only the title bar". A picture
+  // shows where any normal mask is, and only inside every "intersect" mask.
+  masks?: { src: string; name?: string; blendMode?: string }[]
   // Text
   text?: string
   font?: string
@@ -134,15 +138,21 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
   for (const flat of flats) for (const key of flat.keys()) if (!order.includes(key)) order.push(key)
   const differs = (key: string) => flats.some((f) => content(f.get(key)) !== content(flats[0].get(key)))
 
-  // Symbols the template defines for text, like {fire}. Each symbol can
-  // have several names; we use the shortest as its code.
+  // Symbols the template defines for text, like {skull} or {1}. Each can
+  // have several names ({skull}, {black} and {b} are one symbol); the first
+  // name becomes its code in the asset library. Cards made from one of the
+  // site's own templates don't come with the template file, so for those we
+  // use the copies saved with this app (see builtinSymbols.ts).
+  const templateSets = (template?.context?.symbolSets as { symbols?: { src: string; name: string | string[] }[] }[]) ?? []
+  const symbolList = templateSets.flatMap((set) => set.symbols ?? [])
+  if (symbolList.length === 0) {
+    const used = new Set(cards.map(({ card }) => card.dependencies?.template?.value))
+    for (const address of used) symbolList.push(...builtInSymbols(address))
+  }
   const symbolSrc = new Map<string, { code: string; src: string }>()
-  for (const set of (template?.context?.symbolSets as { symbols?: { src: string; name: string | string[] }[] }[]) ?? []) {
-    for (const s of set.symbols ?? []) {
-      const names = (Array.isArray(s.name) ? s.name : [s.name]).map((n) => n.toLowerCase())
-      const code = [...names].sort((a, b) => a.length - b.length)[0]
-      for (const name of names) symbolSrc.set(name, { code, src: s.src })
-    }
+  for (const s of symbolList) {
+    const names = (Array.isArray(s.name) ? s.name : [s.name]).map((n) => n.toLowerCase())
+    for (const name of names) if (!symbolSrc.has(name)) symbolSrc.set(name, { code: names[0], src: s.src })
   }
   const usedCodes = new Set(cards.flatMap(({ card }) => {
     const texts: string[] = []
@@ -151,15 +161,13 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
     return texts.flatMap((text) => codesIn(text))
   }))
   const symbols = new Map<string, string>()
+  const templateFile = (cards[0].card.dependencies?.template?.value ?? '').split('/').pop()?.replace(/\.cct$/, '')
+  const symbolGroup = `Card Conjurer: ${template?.name || templateFile || projectName} symbols`
   for (const code of usedCodes) {
     const found = symbolSrc.get(code)
     if (!found) continue
-    if (!bag.hasCode(found.code)) {
-      const data = await loader.dataUrl(found.src)
-      if (!data) continue
-      bag.add(found.code, 'icons', data, { code: found.code, group: `Card Conjurer: ${projectName} symbols` })
-    }
-    symbols.set(code, found.code)
+    const token = await bag.icon(found.code, symbolGroup, found.code, () => loader.dataUrl(found.src))
+    if (token) symbols.set(code, token)
   }
   const values = { year: String(new Date().getFullYear()) }
   const toText = (layer: ModernLayer) =>
@@ -173,11 +181,12 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
     if (!src) return ''
     const overlay = layer.filters?.find((f) => f.type === 'colorOverlay')?.color
     const opacity = layer.opacity ?? 1
-    const cacheKey = `${src}|${overlay ?? ''}|${opacity}`
+    const masks = layer.masks ?? []
+    const cacheKey = `${src}|${overlay ?? ''}|${opacity}|${JSON.stringify(masks)}`
     const known = pictureIds.get(cacheKey)
     if (known !== undefined) return known
     let data: string | null
-    if (!overlay && opacity >= 1) {
+    if (!overlay && opacity >= 1 && masks.length === 0) {
       data = await loader.dataUrl(src)
     } else {
       const image = await loader.load(src)
@@ -190,6 +199,11 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
           context.globalCompositeOperation = 'source-in'
           context.fillStyle = overlay
           context.fillRect(0, 0, width, height)
+        }
+        if (masks.length) {
+          const shape = await maskShape(masks, loader, width, height)
+          context.globalCompositeOperation = 'destination-in'
+          context.drawImage(shape, 0, 0)
         }
         const { canvas: faded, context: f } = makeCanvas(width, height)
         f.globalAlpha = opacity
@@ -337,4 +351,25 @@ function imageElement(id: string, name: string, flat: Flat, mm: number, assetId:
   const area = b ? box(flat, b.x ?? 0, b.y ?? 0, b.width ?? 0, b.height ?? 0, mm)
     : box(flat, l.x ?? 0, l.y ?? 0, l.width ?? 0, l.height ?? 0, mm)
   return { ...base, ...area, id, name, type: 'image', assetId, fit }
+}
+
+// Combines a layer's masks into one shape: everything any normal mask
+// covers, cut down to what every "intersect" mask covers.
+async function maskShape(masks: NonNullable<ModernLayer['masks']>, loader: PictureLoader, width: number, height: number) {
+  const { canvas, context } = makeCanvas(width, height)
+  const normal = masks.filter((m) => m.blendMode !== 'intersect')
+  if (normal.length === 0) {
+    context.fillStyle = '#000000'
+    context.fillRect(0, 0, width, height)
+  }
+  for (const mask of normal) {
+    const image = await loader.load(mask.src)
+    if (image) context.drawImage(image, 0, 0, width, height)
+  }
+  context.globalCompositeOperation = 'destination-in'
+  for (const mask of masks.filter((m) => m.blendMode === 'intersect')) {
+    const image = await loader.load(mask.src)
+    if (image) context.drawImage(image, 0, 0, width, height)
+  }
+  return canvas
 }

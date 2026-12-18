@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="1500" height="2100" viewBox="0 0 1500 2100" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g id="Masks">
+        <path id="type" d="M711.262,1860C715.708,1877.25 731.376,1890 750,1890C768.624,1890 784.292,1877.25 788.738,1860L1390,1860L1430,1900C1418.96,1900 1410,1908.96 1410,1920C1410,1931.04 1418.96,1940 1430,1940L1390,1980L110,1980L70,1940C81.038,1940 90,1931.04 90,1920C90,1908.96 81.038,1900 70,1900L110,1860L711.262,1860ZM1430,1930C1424.48,1930 1420,1925.52 1420,1920C1420,1914.48 1424.48,1910 1430,1910C1435.52,1910 1440,1914.48 1440,1920C1440,1925.52 1435.52,1930 1430,1930ZM70,1930C64.481,1930 60,1925.52 60,1920C60,1914.48 64.481,1910 70,1910C75.519,1910 80,1914.48 80,1920C80,1925.52 75.519,1930 70,1930Z" style="fill:rgb(255,0,0);"/>
+    </g>
+</svg>
