@@ -464,6 +464,8 @@ Try this: start from the Minimalist sample, then swap its frame for *Dark Frame*
 
 **Pictures come from the internet.** A `.cardconjurer` file only *names* its frames ("/img/frames/m15/regular/m15FrameU.png"). The Card Conjurer websites don't let other apps download them, but a public copy of Card Conjurer on GitHub does, so that's where they come from. Art you added by link is downloaded from that link; if the link is dead, the card gets an empty Art spot and the import tells you which ones.
 
+**Some pictures ship with the app.** cardconjurer.com doesn't let other apps download anything, and there's no public copy of it. Its free (CC BY) templates are the exception: the Angular template's frames, stat boxes and mana symbols are saved inside the app, in `src/importers/cardconjurer/symbols/` and `templates/`. `builtinTemplates.ts` maps Card Conjurer's file names to those copies, so cards made with Angular (or High Fantasy, which uses the same symbols) import complete. The frames are saved at half size to keep the app small; they still print fine at normal card size.
+
 **Binary files.** A `.cct` file isn't text: it's a "chunked" file, the same idea as WAV or AIFF audio files. `cct.ts` reads it byte by byte: a 4-letter name, a length, the data, repeat. It's a nice small example of reading a file format by hand.
 
 ### Try this yourself

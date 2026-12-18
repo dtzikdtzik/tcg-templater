@@ -1,4 +1,4 @@
-import { bundledSymbol } from './builtinSymbols'
+import { bundledFile } from './builtinTemplates'
 import type { Asset, AssetCategory } from '../../library/types'
 import { newAssetId } from '../../library/storage'
 
@@ -91,8 +91,8 @@ export class PictureLoader {
       const blob = this.extra.get(src.slice('templateasset:'.length))
       return blob ? blobToImage(blob) : null
     }
-    // Symbols from cardconjurer.com's free templates: we have our own copies.
-    const bundled = bundledSymbol(src)
+    // Pictures from cardconjurer.com's free templates: we have our own copies.
+    const bundled = bundledFile(src)
     for (const url of bundled ? [bundled] : candidateUrls(src, this.base)) {
       try {
         // Reading the bytes ourselves (instead of pointing an <img> at the

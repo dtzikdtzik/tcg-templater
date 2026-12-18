@@ -5,7 +5,7 @@ import { newCardId } from '../../project/cards'
 import type { Card } from '../../project/types'
 import type { CctTemplate } from './cct'
 import type { ImportOptions, ImportResult } from './index'
-import { builtInSymbols } from './builtinSymbols'
+import { builtInSymbols } from './builtinTemplates'
 import { AssetBag, makeCanvas, PictureLoader, sizeOf } from './pictures'
 import { codesIn, convertText } from './textCodes'
 
@@ -45,6 +45,9 @@ export type ModernLayer = {
   src?: string
   bounds?: Bounds
   filters?: { type: string; color?: string }[]
+  // Cut-outs, like "only the right half" or "only the title bar". A picture
+  // shows where any normal mask is, and only inside every "intersect" mask.
+  masks?: { src: string; name?: string; blendMode?: string }[]
   // Text
   text?: string
   font?: string
@@ -178,11 +181,12 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
     if (!src) return ''
     const overlay = layer.filters?.find((f) => f.type === 'colorOverlay')?.color
     const opacity = layer.opacity ?? 1
-    const cacheKey = `${src}|${overlay ?? ''}|${opacity}`
+    const masks = layer.masks ?? []
+    const cacheKey = `${src}|${overlay ?? ''}|${opacity}|${JSON.stringify(masks)}`
     const known = pictureIds.get(cacheKey)
     if (known !== undefined) return known
     let data: string | null
-    if (!overlay && opacity >= 1) {
+    if (!overlay && opacity >= 1 && masks.length === 0) {
       data = await loader.dataUrl(src)
     } else {
       const image = await loader.load(src)
@@ -195,6 +199,11 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
           context.globalCompositeOperation = 'source-in'
           context.fillStyle = overlay
           context.fillRect(0, 0, width, height)
+        }
+        if (masks.length) {
+          const shape = await maskShape(masks, loader, width, height)
+          context.globalCompositeOperation = 'destination-in'
+          context.drawImage(shape, 0, 0)
         }
         const { canvas: faded, context: f } = makeCanvas(width, height)
         f.globalAlpha = opacity
@@ -342,4 +351,25 @@ function imageElement(id: string, name: string, flat: Flat, mm: number, assetId:
   const area = b ? box(flat, b.x ?? 0, b.y ?? 0, b.width ?? 0, b.height ?? 0, mm)
     : box(flat, l.x ?? 0, l.y ?? 0, l.width ?? 0, l.height ?? 0, mm)
   return { ...base, ...area, id, name, type: 'image', assetId, fit }
+}
+
+// Combines a layer's masks into one shape: everything any normal mask
+// covers, cut down to what every "intersect" mask covers.
+async function maskShape(masks: NonNullable<ModernLayer['masks']>, loader: PictureLoader, width: number, height: number) {
+  const { canvas, context } = makeCanvas(width, height)
+  const normal = masks.filter((m) => m.blendMode !== 'intersect')
+  if (normal.length === 0) {
+    context.fillStyle = '#000000'
+    context.fillRect(0, 0, width, height)
+  }
+  for (const mask of normal) {
+    const image = await loader.load(mask.src)
+    if (image) context.drawImage(image, 0, 0, width, height)
+  }
+  context.globalCompositeOperation = 'destination-in'
+  for (const mask of masks.filter((m) => m.blendMode === 'intersect')) {
+    const image = await loader.load(mask.src)
+    if (image) context.drawImage(image, 0, 0, width, height)
+  }
+  return canvas
 }
