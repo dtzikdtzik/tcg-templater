@@ -5,6 +5,7 @@ import { newCardId } from '../../project/cards'
 import type { Card } from '../../project/types'
 import type { CctTemplate } from './cct'
 import type { ImportOptions, ImportResult } from './index'
+import { builtInSymbols } from './builtinSymbols'
 import { AssetBag, makeCanvas, PictureLoader, sizeOf } from './pictures'
 import { codesIn, convertText } from './textCodes'
 
@@ -134,15 +135,21 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
   for (const flat of flats) for (const key of flat.keys()) if (!order.includes(key)) order.push(key)
   const differs = (key: string) => flats.some((f) => content(f.get(key)) !== content(flats[0].get(key)))
 
-  // Symbols the template defines for text, like {fire}. Each symbol can
-  // have several names; we use the shortest as its code.
+  // Symbols the template defines for text, like {skull} or {1}. Each can
+  // have several names ({skull}, {black} and {b} are one symbol); the first
+  // name becomes its code in the asset library. Cards made from one of the
+  // site's own templates don't come with the template file, so for those we
+  // use the copies saved with this app (see builtinSymbols.ts).
+  const templateSets = (template?.context?.symbolSets as { symbols?: { src: string; name: string | string[] }[] }[]) ?? []
+  const symbolList = templateSets.flatMap((set) => set.symbols ?? [])
+  if (symbolList.length === 0) {
+    const used = new Set(cards.map(({ card }) => card.dependencies?.template?.value))
+    for (const address of used) symbolList.push(...builtInSymbols(address))
+  }
   const symbolSrc = new Map<string, { code: string; src: string }>()
-  for (const set of (template?.context?.symbolSets as { symbols?: { src: string; name: string | string[] }[] }[]) ?? []) {
-    for (const s of set.symbols ?? []) {
-      const names = (Array.isArray(s.name) ? s.name : [s.name]).map((n) => n.toLowerCase())
-      const code = [...names].sort((a, b) => a.length - b.length)[0]
-      for (const name of names) symbolSrc.set(name, { code, src: s.src })
-    }
+  for (const s of symbolList) {
+    const names = (Array.isArray(s.name) ? s.name : [s.name]).map((n) => n.toLowerCase())
+    for (const name of names) if (!symbolSrc.has(name)) symbolSrc.set(name, { code: names[0], src: s.src })
   }
   const usedCodes = new Set(cards.flatMap(({ card }) => {
     const texts: string[] = []
@@ -151,15 +158,13 @@ export async function importModern(cards: { name: string; card: ModernCard }[], 
     return texts.flatMap((text) => codesIn(text))
   }))
   const symbols = new Map<string, string>()
+  const templateFile = (cards[0].card.dependencies?.template?.value ?? '').split('/').pop()?.replace(/\.cct$/, '')
+  const symbolGroup = `Card Conjurer: ${template?.name || templateFile || projectName} symbols`
   for (const code of usedCodes) {
     const found = symbolSrc.get(code)
     if (!found) continue
-    if (!bag.hasCode(found.code)) {
-      const data = await loader.dataUrl(found.src)
-      if (!data) continue
-      bag.add(found.code, 'icons', data, { code: found.code, group: `Card Conjurer: ${projectName} symbols` })
-    }
-    symbols.set(code, found.code)
+    const token = await bag.icon(found.code, symbolGroup, found.code, () => loader.dataUrl(found.src))
+    if (token) symbols.set(code, token)
   }
   const values = { year: String(new Date().getFullYear()) }
   const toText = (layer: ModernLayer) =>

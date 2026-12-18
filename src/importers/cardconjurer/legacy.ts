@@ -205,20 +205,16 @@ export async function importLegacy(files: { name: string; cards: LegacySavedCard
   const total = symbolCodes.size + saved.length
   for (const name of symbolCodes) {
     report(++step, total, 'Loading symbols')
-    if (bag.hasCode(name)) {
-      symbols.set(name, name)
-      continue
-    }
-    const src = `/img/manaSymbols/${name}.svg`
-    const image = await loader.load(src)
-    if (!image) continue
-    const { canvas, context } = makeCanvas(200, 200)
-    const { width, height } = sizeOf(image)
-    const scale = Math.min(200 / width, 200 / height)
-    context.drawImage(image, (200 - width * scale) / 2, (200 - height * scale) / 2, width * scale, height * scale)
-    bag.add(`Symbol ${name.toUpperCase()}`, 'icons', canvas.toDataURL('image/png'),
-      { code: name, group: 'Card Conjurer symbols' })
-    symbols.set(name, name)
+    const token = await bag.icon(name, 'Card Conjurer symbols', `Symbol ${name.toUpperCase()}`, async () => {
+      const image = await loader.load(`/img/manaSymbols/${name}.svg`)
+      if (!image) return null
+      const { canvas, context } = makeCanvas(200, 200)
+      const { width, height } = sizeOf(image)
+      const scale = Math.min(200 / width, 200 / height)
+      context.drawImage(image, (200 - width * scale) / 2, (200 - height * scale) / 2, width * scale, height * scale)
+      return canvas.toDataURL('image/png')
+    })
+    if (token) symbols.set(name, token)
   }
   const symbol = (code: string) => {
     const name = symbolName(code)

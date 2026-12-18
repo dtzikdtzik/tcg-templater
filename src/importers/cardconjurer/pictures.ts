@@ -1,3 +1,4 @@
+import { bundledSymbol } from './builtinSymbols'
 import type { Asset, AssetCategory } from '../../library/types'
 import { newAssetId } from '../../library/storage'
 
@@ -90,7 +91,9 @@ export class PictureLoader {
       const blob = this.extra.get(src.slice('templateasset:'.length))
       return blob ? blobToImage(blob) : null
     }
-    for (const url of candidateUrls(src, this.base)) {
+    // Symbols from cardconjurer.com's free templates: we have our own copies.
+    const bundled = bundledSymbol(src)
+    for (const url of bundled ? [bundled] : candidateUrls(src, this.base)) {
       try {
         // Reading the bytes ourselves (instead of pointing an <img> at the
         // link) means the picture can be copied into our own canvas later.
@@ -158,16 +161,27 @@ export function isEmpty(canvas: HTMLCanvasElement) {
 export class AssetBag {
   readonly added: Asset[] = []
   private bySrc = new Map<string, string>()
-  private byCode = new Map<string, string>()
+  // Icons by "group|code", so two symbol sets can both have a {1}.
+  private byGroupCode = new Map<string, string>()
+  // Every asset id that uses a code, across your whole library.
+  private codeOwners = new Map<string, Set<string>>()
 
   private group: string
   constructor(existing: Asset[], group: string) {
     this.group = group
     for (const asset of existing) {
-      if (asset.builtIn) continue
-      this.bySrc.set(asset.src, asset.id)
-      if (asset.code && asset.group?.startsWith('Card Conjurer')) this.byCode.set(asset.code.toLowerCase(), asset.id)
+      if (!asset.builtIn) this.bySrc.set(asset.src, asset.id)
+      this.noteCode(asset)
     }
+  }
+
+  private noteCode(asset: Asset) {
+    if (!asset.code) return
+    const code = asset.code.toLowerCase()
+    this.byGroupCode.set(`${asset.group ?? ''}|${code}`, asset.id)
+    const owners = this.codeOwners.get(code) ?? new Set()
+    owners.add(asset.id)
+    this.codeOwners.set(code, owners)
   }
 
   add(name: string, category: AssetCategory, src: string, extra: Partial<Asset> = {}): string {
@@ -176,12 +190,25 @@ export class AssetBag {
     const asset: Asset = { id: newAssetId(), name, category, src, builtIn: false, group: this.group, ...extra }
     this.added.push(asset)
     this.bySrc.set(src, asset.id)
-    if (asset.code) this.byCode.set(asset.code.toLowerCase(), asset.id)
+    this.noteCode(asset)
     return asset.id
   }
 
-  // An icon already added (now or by an earlier import) for this text code.
-  hasCode(code: string) {
-    return this.byCode.has(code.toLowerCase())
+  // Adds a symbol for writing in text, like {skull}, unless that symbol set
+  // already has it (from this import or an earlier one). `make` loads the
+  // picture. Returns what to write between the brackets, or undefined if the
+  // picture couldn't be loaded.
+  async icon(code: string, group: string, name: string, make: () => Promise<string | null>) {
+    code = code.toLowerCase()
+    let id = this.byGroupCode.get(`${group}|${code}`)
+    if (!id) {
+      const src = await make()
+      if (!src) return undefined
+      id = this.add(name, 'icons', src, { code, group })
+    }
+    // If another icon in your library has the same code (say, a {1} from a
+    // different card game), the code alone could mean either. Then we write
+    // the icon's id instead, which always means this one.
+    return this.codeOwners.get(code)?.size === 1 ? code : id
   }
 }
