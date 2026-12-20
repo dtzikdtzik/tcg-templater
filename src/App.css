@@ -16,13 +16,16 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 6px 16px;
+  padding: 10px 24px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
 .topbar h1 {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
   white-space: nowrap;
 }
@@ -74,11 +77,19 @@ textarea {
 
 button,
 select {
-  padding: 4px 10px;
-  background: #fff;
+  padding: 5px 11px;
+  background: var(--paper);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 button:hover:not(:disabled) {
@@ -105,8 +116,7 @@ button.danger {
 .panel h2,
 .panel h3 {
   font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 500;
   color: var(--muted);
   margin: 0 0 8px;
 }
@@ -153,7 +163,7 @@ button.danger {
 .field select {
   width: 100%;
   padding: 4px 6px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);
@@ -315,7 +325,7 @@ button.danger {
 }
 
 .tabs button[aria-selected='true'] {
-  background: #fff;
+  background: var(--paper);
   color: var(--text);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
 }
@@ -436,7 +446,7 @@ button.danger {
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--paper);
 }
 
 /* The "Insert icon" button and the little window of pictures it opens. */
@@ -456,7 +466,7 @@ button.danger {
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--paper);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
 
@@ -534,12 +544,28 @@ button.danger {
 
 .mode-tabs {
   margin: 0;
-  min-width: 380px;
+  gap: 22px;
+  padding: 0 8px;
+  background: none;
 }
 
+/* The tabs are plain words; the open one is underlined in the accent colour. */
 .mode-tabs button {
-  padding: 4px 10px;
+  flex: none;
+  padding: 6px 0;
+  font-size: 14px;
   white-space: nowrap;
+  border-radius: 0;
+}
+
+.tabs.mode-tabs button[aria-selected='true'] {
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
 }
 
 /* ----- Cards mode ----- */
@@ -576,7 +602,7 @@ button.danger {
 .table-scroll {
   flex: 1;
   overflow: auto;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -638,7 +664,7 @@ button.danger {
 .cards-table textarea:focus,
 .cards-table select:focus {
   border-color: var(--accent);
-  background: #fff;
+  background: var(--paper);
   outline: none;
 }
 
@@ -715,6 +741,17 @@ button.danger {
 
 .designer-empty h2 {
   color: var(--text);
+}
+
+/* Big headings on empty pages, and section titles in the rulebook, use the
+   display serif, like the app's name. */
+.designer-empty h2,
+.cards-empty h2,
+.rules-title,
+.help-page h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .preset-buttons {
@@ -865,7 +902,7 @@ kbd {
   font: inherit;
   font-size: 12px;
   color: var(--text);
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--border);
   border-bottom-width: 2px;
   border-radius: 4px;
@@ -1062,7 +1099,7 @@ kbd {
 .help-page kbd {
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--paper);
   font-size: 12px;
 }
 
@@ -1286,7 +1323,7 @@ ol.rules-toc button::before {
 .rules-title:hover,
 .rules-title:focus {
   border-color: var(--border);
-  background: #fff;
+  background: var(--paper);
 }
 
 .rules-tools {
@@ -1333,7 +1370,7 @@ ol.rules-toc button::before {
 .rules-preview {
   padding: 4px 16px;
   overflow: auto;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -1417,7 +1454,7 @@ ol.rules-toc button::before {
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -1551,7 +1588,7 @@ ol.rules-toc button::before {
   padding: 2px 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--paper);
   font-size: 12px;
 }
 
@@ -1631,6 +1668,241 @@ ol.rules-toc button::before {
 /* Only appears on paper (see @media print at the end). */
 .rulebook-print {
   display: none;
+}
+
+/* ----- Gallery look (Design tab on bigger screens) ----- */
+
+/* The card is the star: the workspace fills the whole screen under the top
+   bar, and the panels, tools and card strip float over it as see-through
+   "sheets". They're the same panels as before; only where they sit changes.
+   App.tsx adds the `gallery` class (and `with-strip` when there are cards). */
+.app.gallery {
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  background: radial-gradient(ellipse at 50% 45%, #fffdf9 0, #f3efe8 55%, #e9e3d8 100%);
+}
+
+.app.gallery .topbar {
+  background: transparent;
+  border-bottom: none;
+}
+
+/* The workspace spans all three columns. Its padding keeps the card in the
+   clear space between the panels (and above the strip); "Fit" uses it too. */
+.app.gallery .workspace {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  padding: 72px 340px 24px 300px;
+  background: transparent;
+}
+
+.app.gallery.with-strip .workspace {
+  padding-bottom: 150px;
+}
+
+.app.gallery .panel {
+  grid-row: 2;
+  z-index: 1;
+  align-self: start;
+  max-height: calc(100% - 32px);
+  margin: 16px 20px;
+  padding: 16px 18px;
+  background: var(--sheet);
+  border: 1px solid var(--sheet-border);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--sheet-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.app.gallery .panel-left {
+  grid-column: 1;
+  margin-right: 0;
+}
+
+.app.gallery .panel-right {
+  grid-column: 3;
+  margin-left: 0;
+}
+
+/* Leave room for the card strip under the panels. */
+.app.gallery.with-strip .panel {
+  max-height: calc(100% - 150px);
+}
+
+.app.gallery .left-tabs {
+  background: rgb(0 0 0 / 0.045);
+  border-radius: 999px;
+}
+
+.app.gallery .left-tabs button {
+  border-radius: 999px;
+}
+
+/* The tools float in a pill above the card. If the window is too narrow
+   for one line, the pill wraps onto two (and the card moves down a bit). */
+.floating-toolbar {
+  grid-row: 2;
+  grid-column: 2;
+  z-index: 2;
+  align-self: start;
+  justify-self: center;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 5px 8px;
+  background: var(--sheet);
+  border: 1px solid var(--sheet-border);
+  border-radius: 22px;
+  box-shadow: 0 6px 20px rgb(60 40 20 / 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.floating-toolbar .toolbar {
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.floating-toolbar .tool-group {
+  gap: 0;
+}
+
+.floating-toolbar button,
+.floating-toolbar select {
+  padding: 5px 8px;
+  border-color: transparent;
+  background: transparent;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.floating-toolbar button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+@media (max-width: 1500px) {
+  .app.gallery .workspace {
+    padding-top: 110px;
+  }
+}
+
+/* Under the card strip's preview, a field's value on the canvas isn't the
+   one in Properties. This note says so. */
+.preview-hint {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+
+/* ----- Card strip ----- */
+
+/* Your cards, drawn with the template you're editing (see CardStrip.tsx). */
+.card-strip {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  z-index: 2;
+  align-self: end;
+  justify-self: center;
+  max-width: calc(100% - 48px);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--sheet);
+  border: 1px solid var(--sheet-border);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--sheet-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.card-strip-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 78px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.card-strip-label strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.card-strip-label .link-button {
+  align-self: flex-start;
+  font-size: 12px;
+}
+
+.strip-cards {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.strip-card {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+  opacity: 0.85;
+  transition: transform 0.12s, opacity 0.12s;
+}
+
+/* The little canvases are just pictures: clicks go to the button. */
+.strip-card canvas {
+  pointer-events: none;
+}
+
+.strip-card:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.strip-card[aria-pressed='true'] {
+  opacity: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.strip-template,
+.strip-arrow {
+  border-color: transparent;
+  background: transparent;
+}
+
+.strip-template {
+  align-self: stretch;
+  padding: 0 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.strip-template.active {
+  color: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.strip-arrow {
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-card {
+    transition: none;
+  }
+
+  .strip-card:hover {
+    transform: none;
+  }
 }
 
 /* ----- Phones ----- */
@@ -1769,9 +2041,12 @@ ol.rules-toc button::before {
   .mode-tabs {
     flex: 1;
     min-width: 0;
+    gap: 2px;
+    padding: 0;
   }
 
   .mode-tabs button {
+    flex: 1;
     padding: 4px 6px;
     white-space: nowrap;
   }

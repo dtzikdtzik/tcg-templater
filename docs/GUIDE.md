@@ -592,3 +592,45 @@ This guide (GUIDE.md) is about how the code works. The in-app Instructions are a
 3. In Cards, select a card and press N. Write a note, tag it "balance", then find it on the Rules tab.
 4. In `STARTER_TAGS` in `src/rules/model.ts`, change the tags every note offers.
 5. Harder: in `readLine()` in RichText.tsx, add a new kind of line, for example `! text` for a warning box, and give it a style in App.css.
+
+## Step 15: A new look ("Gallery") and the card strip
+
+### What you can do now
+
+- The app has a new look: warm paper colours, a deep teal accent, and two typefaces: **Inter** for everything you read and type, and **Fraunces**, a soft serif, for the app's name and big headings.
+- In **Design** on a computer, the card is the star. The workspace fills the screen, and the panels and tools float over it as see-through "sheets". The tools sit in a pill above the card.
+- The **card strip** along the bottom shows your cards drawn with the template you're editing. Click one to see the template with that card's words and pictures on the big canvas, step through with ‹ and ›, or click **Template** to go back. **Edit card** (or a double-click) opens the card in the Cards tab.
+- Coming to Design now zooms the card to fit the space between the panels.
+- Phones keep their own layout (from Step 12), with the new colours and fonts.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/index.css` | The new colours, sizes and fonts, all as variables in `:root`. |
+| `src/App.css` | The "Gallery look" and "Card strip" sections, plus the restyled tabs, buttons and headings. |
+| `src/panels/CardStrip.tsx` | The card strip. |
+| `src/editor/CardCanvas.tsx` | A new `paddingMm` setting, so small previews can leave out the empty space around the card. |
+| `src/App.tsx` | Remembers which card is previewed, adds the `gallery` class, and moves the tools into the floating pill on bigger screens. |
+| `src/mobile.ts` | `useFitWhen` now works on any screen, not just phones. |
+| `package.json` | Two new packages with the font files: `@fontsource-variable/inter` and `@fontsource-variable/fraunces`. |
+
+### Ideas worth knowing
+
+**Restyling with variables.** Almost every colour in App.css is written as `var(--accent)`, `var(--paper)` and so on. Changing the look mostly meant changing those values once in index.css. Try it: set `--accent` to `#b4381f` and the whole app turns brick red.
+
+**Overlapping grid items.** The page is still a CSS grid with three columns. In the Gallery look the workspace is told to span all three (`grid-column: 1 / -1`), and the panels sit in the first and third columns of the *same* row, so they float on top of it. `z-index` decides what's in front. No `position: absolute` needed.
+
+**Padding as a safe zone.** The workspace gets wide padding on the left, right and bottom, exactly where the panels and strip float. The card centres itself in what's left, and "Fit" measures that space with `getComputedStyle()`.
+
+**Bundled fonts.** The font files come from npm packages instead of Google's servers, so the app looks the same offline and doesn't contact anyone when it starts. `@import '@fontsource-variable/inter'` at the top of index.css is all it takes; Vite copies the files into the build.
+
+**The same card, many sizes.** Each little card in the strip is a normal `CardCanvas`, just at 1.1 pixels per millimetre and with `readOnly`. `applyCard()` (from Step 4) fills in the card's values, exactly like the Cards preview and the exports.
+
+### Try this yourself
+
+1. In `src/index.css`, change `--accent` and `--workspace` and watch the whole app follow.
+2. In `CardStrip.tsx`, change `VISIBLE` to show more or fewer cards at once.
+3. In `App.css`, find `.app.gallery .panel` and change `--radius-sheet` or the blur to make the sheets look different.
+4. Harder: add a keyboard shortcut that steps to the next card in the strip (look at how `generalShortcuts` in App.tsx is built).
+

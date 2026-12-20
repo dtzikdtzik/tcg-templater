@@ -58,6 +58,9 @@ type Props = {
   // Something (an asset, or files) was dropped on the card at this point, in mm.
   onDrop?: (data: DataTransfer, at: { x: number; y: number }) => void
   tool?: CanvasTool
+  // Empty space around the card in mm. Small previews (like the card strip)
+  // use 0, so the card fills the whole picture.
+  paddingMm?: number
 }
 
 const ignore = () => {}
@@ -69,7 +72,7 @@ const ignore = () => {}
 // pixelsPerMm. So inside it, "1" means 1 mm, and zooming is just a new scale.
 export function CardCanvas(props: Props) {
   const { template, pixelsPerMm, readOnly = false, selectedId = null, showGrid = false, gridStep = 1, snap = false } = props
-  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = cardArea(props.template), tool } = props
+  const { onSelect = ignore, onChange = ignore, onDrop = ignore, area = cardArea(props.template), tool, paddingMm = PADDING_MM } = props
   const { width, height, cornerRadius } = area
   const stageRef = useRef<Konva.Stage>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
@@ -97,7 +100,7 @@ export function CardCanvas(props: Props) {
     const stage = stageRef.current
     const pointer = stage?.getPointerPosition()
     if (!pointer) return null
-    const at = { x: pointer.x / pixelsPerMm - PADDING_MM, y: pointer.y / pixelsPerMm - PADDING_MM }
+    const at = { x: pointer.x / pixelsPerMm - paddingMm, y: pointer.y / pixelsPerMm - paddingMm }
     // The shape under the pointer sits inside its element's Group, whose id
     // is the element id. So we look up through the parents for that Group.
     const ids = new Set(template.elements.map((el) => el.id))
@@ -144,8 +147,8 @@ export function CardCanvas(props: Props) {
   // handle's position in screen pixels, so convert to card mm and back.
   function snapAnchor(_old: Konva.Vector2d, pos: Konva.Vector2d): Konva.Vector2d {
     if (!snapStep || (selected && selected.rotation % 360 !== 0)) return pos
-    const toMm = (px: number) => px / pixelsPerMm - PADDING_MM
-    const toPx = (mm: number) => (mm + PADDING_MM) * pixelsPerMm
+    const toMm = (px: number) => px / pixelsPerMm - paddingMm
+    const toPx = (mm: number) => (mm + paddingMm) * pixelsPerMm
     return { x: toPx(snapTo(toMm(pos.x), snapStep)), y: toPx(snapTo(toMm(pos.y), snapStep)) }
   }
 
@@ -158,11 +161,11 @@ export function CardCanvas(props: Props) {
     stage.setPointersPositions(e.nativeEvent)
     const pointer = stage.getPointerPosition()
     if (!pointer) return
-    onDrop(e.dataTransfer, { x: pointer.x / pixelsPerMm - PADDING_MM, y: pointer.y / pixelsPerMm - PADDING_MM })
+    onDrop(e.dataTransfer, { x: pointer.x / pixelsPerMm - paddingMm, y: pointer.y / pixelsPerMm - paddingMm })
   }
 
-  const stageWidthMm = width + PADDING_MM * 2
-  const stageHeightMm = height + PADDING_MM * 2
+  const stageWidthMm = width + paddingMm * 2
+  const stageHeightMm = height + paddingMm * 2
 
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={handleDrop} style={tool && { cursor: tool.cursor }}>
@@ -178,7 +181,7 @@ export function CardCanvas(props: Props) {
         onTouchMove={handleStageMouseMove}
       >
         <Layer>
-          <Group x={PADDING_MM} y={PADDING_MM}>
+          <Group x={paddingMm} y={paddingMm}>
             {/* Shadow and background of the card itself. */}
             <Rect
               name="card-background"
