@@ -1,15 +1,37 @@
-/* Colours are defined once here as variables and reused everywhere. */
-:root {
-  --text: #1f1d1a;
-  --muted: #6f6a62;
-  --surface: #fbfaf7;
-  --workspace: #e7e4de;
-  --border: #d8d4cc;
-  --accent: #2f7de1;
-  --accent-soft: #e2ecfa;
-  --danger: #c23b22;
+/* The app's two typefaces, bundled with the app so they work offline:
+   Inter for everything you read and type, Fraunces (a soft serif) for the
+   app's name and big headings. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
 
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+/* Colours are defined once here as variables and reused everywhere.
+   The look is "Gallery": warm paper whites, a deep teal accent, and the
+   card as the star of the screen. */
+:root {
+  --text: #1c1b19;
+  --muted: #6f6a62;
+  /* Panels and bars. */
+  --surface: #fbf9f5;
+  /* Text boxes, buttons and anything that sits on a panel. */
+  --paper: #ffffff;
+  /* The area behind the card. */
+  --workspace: #efebe4;
+  --border: #e3ddd2;
+  --accent: #0f766e;
+  --accent-soft: #e0f0ee;
+  --danger: #b4381f;
+
+  /* Floating panels: slightly see-through, with a soft shadow. */
+  --sheet: rgb(255 253 249 / 0.82);
+  --sheet-border: rgb(227 221 210 / 0.9);
+  --sheet-shadow: 0 10px 40px rgb(60 40 20 / 0.1);
+  --radius: 10px;
+  --radius-sheet: 20px;
+
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+
+  font-family: var(--font-ui);
   color: var(--text);
 }
 

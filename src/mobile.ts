@@ -84,17 +84,17 @@ export function usePinchZoom(ref: RefObject<HTMLElement | null>, onZoom: (factor
   }, [ref, watch])
 }
 
-// Runs `fit` whenever `key` changes (on phones only), after the page has
-// had a moment to lay itself out. Used to zoom the card to fit the space
-// that's left when a panel slides up or down.
-export function useFitWhen(phone: boolean, key: string, fit: () => void) {
+// Runs `fit` whenever `key` changes (only while `enabled` is true), after
+// the page has had a moment to lay itself out. Used to zoom the card to fit
+// the space that's left, for example when a panel slides up on a phone.
+export function useFitWhen(enabled: boolean, key: string, fit: () => void) {
   const fitRef = useRef(fit)
   useEffect(() => {
     fitRef.current = fit
   })
   useEffect(() => {
-    if (!phone) return
+    if (!enabled) return
     const frame = requestAnimationFrame(() => fitRef.current())
     return () => cancelAnimationFrame(frame)
-  }, [phone, key])
+  }, [enabled, key])
 }

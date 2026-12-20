@@ -28,9 +28,11 @@ import { NewProjectDialog } from './panels/NewProjectDialog'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { HelpDialog } from './help/HelpDialog'
 import { Toolbar } from './panels/Toolbar'
+import { CardStrip } from './panels/CardStrip'
 import type { ImportResult } from './importers/cardconjurer'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
 import type { SampleProject } from './project/samples'
+import { applyCard } from './project/cards'
 import type { Card, Keyword, Note, NoteTarget, Project } from './project/types'
 import { CardInfo } from './rules/CardInfo'
 import { allTags, targetLabel } from './rules/model'
@@ -91,6 +93,11 @@ function App() {
   // The New / Open / Import / Save menu, folded behind ☰ on phones.
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(cards[0]?.id ?? null)
+  // The card shown on the big Design canvas (picked in the card strip), or
+  // null for the bare template. A deleted card simply stops being found.
+  const [previewCardId, setPreviewCardId] = useState<string | null>(null)
+  // Phones have no card strip, so they always show the template.
+  const previewCard = phone ? undefined : cards.find((c) => c.id === previewCardId)
 
   // The asset designer's designs live here, so they stay put when you switch tabs.
   const designs = useDesigns()
@@ -282,11 +289,16 @@ function App() {
 
   function zoom(direction: 'in' | 'out' | 'fit') {
     if (direction === 'fit') {
-      const box = workspaceRef.current?.getBoundingClientRect()
-      if (!box) return
+      const workspace = workspaceRef.current
+      if (!workspace) return
+      // The room inside the workspace's padding (on big screens, the padding
+      // keeps the card clear of the floating panels and the card strip).
+      const style = getComputedStyle(workspace)
+      const width = workspace.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      const height = workspace.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
       // The canvas adds 8 mm of padding on each side of the card.
       const card = cardSize(template)
-      const fit = Math.min(box.width / (card.width + 16), box.height / (card.height + 16))
+      const fit = Math.min(width / (card.width + 16), height / (card.height + 16))
       setPixelsPerMm(clamp(Math.floor(fit * 10) / 10, MIN_ZOOM, MAX_ZOOM))
     } else {
       setPixelsPerMm((z) => clamp(direction === 'in' ? z * 1.25 : z / 1.25, MIN_ZOOM, MAX_ZOOM))
@@ -296,6 +308,9 @@ function App() {
   // On phones, re-fit the card whenever a panel slides up or down, since
   // that changes how much room there is.
   useFitWhen(phone, `${mode}:${sheet}:${template.landscape}`, () => mode === 'design' && zoom('fit'))
+  // On bigger screens, fit the card between the floating panels when you
+  // come to the Design tab (or the card strip appears or goes away).
+  useFitWhen(!phone, `${mode}:${template.landscape}:${cards.length > 0}`, () => mode === 'design' && zoom('fit'))
 
   // ----- Files -----
 
@@ -432,9 +447,30 @@ function App() {
   // Everything, for the shortcuts list.
   const shortcuts = [...generalShortcuts, ...designShortcuts, leaveTextBox]
 
+  // The Design tab's tools. On phones they sit in the top bar; on bigger
+  // screens they float above the card (see .floating-toolbar in App.css).
+  const designToolbar = (
+    <Toolbar
+      onAdd={addElement}
+      onUndo={history.undo}
+      onRedo={history.redo}
+      canUndo={history.canUndo}
+      canRedo={history.canRedo}
+      zoomPercent={Math.round((pixelsPerMm / ACTUAL_SIZE_PX_PER_MM) * 100)}
+      onZoom={zoom}
+      showGrid={showGrid}
+      onShowGrid={setShowGrid}
+      snap={snap}
+      onSnap={setSnap}
+      gridStep={gridStep}
+      onGridStep={setGridStep}
+    />
+  )
+
   return (
     <AssetsContext.Provider value={assetsById}>
-      <div className={['app', mode === 'cards' && 'cards-mode', mode === 'rules' && 'rules-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
+      <div className={['app', mode === 'design' && !phone && 'gallery',
+        mode === 'design' && !phone && cards.length > 0 && 'with-strip', mode === 'cards' && 'cards-mode', mode === 'rules' && 'rules-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
         .filter(Boolean).join(' ')}>
         <header className="topbar">
           <h1>TCG Templater</h1>
@@ -460,21 +496,7 @@ function App() {
           {mode === 'assets' ? (
             <div className="toolbar-slot" ref={setToolbarSlot} />
           ) : mode === 'design' ? (
-            <Toolbar
-              onAdd={addElement}
-              onUndo={history.undo}
-              onRedo={history.redo}
-              canUndo={history.canUndo}
-              canRedo={history.canRedo}
-              zoomPercent={Math.round((pixelsPerMm / ACTUAL_SIZE_PX_PER_MM) * 100)}
-              onZoom={zoom}
-              showGrid={showGrid}
-              onShowGrid={setShowGrid}
-              snap={snap}
-              onSnap={setSnap}
-              gridStep={gridStep}
-              onGridStep={setGridStep}
-            />
+            phone ? designToolbar : <div className="toolbar" />
           ) : (
             <div className="toolbar">
               <div className="tool-group">
@@ -626,7 +648,7 @@ function App() {
 
             <main className="workspace" ref={workspaceRef}>
               <CardCanvas
-                template={template}
+                template={previewCard ? applyCard(template, previewCard) : template}
                 selectedId={selectedId}
                 pixelsPerMm={pixelsPerMm}
                 showGrid={showGrid}
@@ -639,7 +661,28 @@ function App() {
               {saveFailed && <p className="warning">Autosave failed. Use “Save as file” to keep your work.</p>}
             </main>
 
+            {!phone && <div className="floating-toolbar">{designToolbar}</div>}
+
+            {!phone && (
+              <CardStrip
+                template={template}
+                cards={cards}
+                previewId={previewCard?.id ?? null}
+                onPreview={setPreviewCardId}
+                onEditCard={(id) => {
+                  setSelectedCardId(id)
+                  setMode('cards')
+                }}
+              />
+            )}
+
             <aside className="panel panel-right">
+              {previewCard && selected?.field && (
+                <p className="hint preview-hint">
+                  The canvas shows this card's own {selected.type === 'image' ? 'picture' : 'text'}. Changes here go
+                  to the template; use <strong>Edit card</strong> in the card strip to change the card.
+                </p>
+              )}
               <PropertiesPanel
                 template={template}
                 selected={selected}

@@ -71,6 +71,18 @@ export const HELP_TOPICS: HelpTopic[] = [
           Use the arrows to restack, ● to hide something while you work, and 🔒 to lock it. A locked element ignores
           clicks on the card, which stops you from grabbing the background when you meant to grab the text on top.
         </p>
+        <h3>Seeing your real cards while you design</h3>
+        <p>
+          Once a project has cards, the <strong>card strip</strong> along the bottom of Design shows them, drawn with
+          the template you're working on. Click one to put it on the big canvas: you keep editing the template, but
+          you see it with that card's name, art and text, so you can spot a name that's too long or rules that
+          don't fit. Use ‹ and › to step through, <strong>Template</strong> to go back to the placeholder text, and
+          <strong> Edit card</strong> (or double-click a card) to change its words in the Cards tab.
+        </p>
+        <p className="help-note">
+          Moving, resizing and styling while previewing a card still changes the template, so every card follows.
+          The card strip only shows on bigger screens.
+        </p>
         <h3>The card itself</h3>
         <p>
           Click an empty spot (so nothing is selected) and Properties shows the template's own settings: its name,
