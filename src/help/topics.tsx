@@ -37,6 +37,11 @@ export const HELP_TOPICS: HelpTopic[] = [
           <li>Go back to Design, move the cost somewhere else, and look at Cards again. Every card moved with it.</li>
           <li>Export from the right side of Cards: PNGs, or a PDF of print sheets.</li>
         </ol>
+        <p>
+          Don't like the look? <strong>Theme</strong> in the top bar (in the ☰ menu on phones) switches between
+          <em> Gallery</em>, calm and light, and <em>Riso Print</em>, bold black outlines with teal and pink. It only
+          changes the app around your cards, never the cards themselves.
+        </p>
         <p className="help-note">
           Your work is saved in this browser automatically. That is handy but not a backup: use <strong>Save as
           file</strong> before clearing your browser data or switching computers.
