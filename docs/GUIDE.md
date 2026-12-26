@@ -634,3 +634,39 @@ This guide (GUIDE.md) is about how the code works. The in-app Instructions are a
 3. In `App.css`, find `.app.gallery .panel` and change `--radius-sheet` or the blur to make the sheets look different.
 4. Harder: add a keyboard shortcut that steps to the next card in the strip (look at how `generalShortcuts` in App.tsx is built).
 
+## Step 16: Switching themes (Gallery or Riso Print)
+
+### What you can do now
+
+- **Theme** in the top bar (in the ☰ menu on phones) switches the whole app between two looks:
+  - **Gallery** (Step 15): calm warm whites, soft see-through panels, Inter and Fraunces.
+  - **Riso Print**: like a print from a risograph machine. Cream paper with halftone dots, thick black outlines, solid offset shadows, teal and hot pink ink, Space Grotesk for text and chunky Archivo Black capitals for headings.
+- Your choice is remembered in this browser. It's a preference, not part of the project, so it isn't saved in project files and doesn't change your cards or exports.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/theme.ts` | The list of themes and `useTheme()`, which remembers the choice and puts `data-theme="riso"` on the page's `<html>` tag. |
+| `src/panels/ThemePicker.tsx` | The Theme drop-down. |
+| `src/index.css` | The Riso colours and fonts, as a second set of the same variables. |
+| `src/App.css` | "Riso Print theme: shapes" at the end: thick borders, offset shadows, stamped tabs, highlighter headings. Also the Theme picker's place in the top bar and the ☰ menu. |
+| `src/App.tsx` | Uses `useTheme()` and shows the picker. |
+| `package.json` | Two more font packages: `@fontsource-variable/space-grotesk` and `@fontsource/archivo-black`. |
+
+### Ideas worth knowing
+
+**One attribute switches everything.** `:root[data-theme='riso'] { --accent: …; }` only applies while `<html>` has `data-theme="riso"`. Since every rule in App.css reads colours from variables, changing that one attribute recolours the whole app at once. React never has to touch the styles of individual buttons.
+
+**Specificity, and `:where()`.** When two CSS rules disagree, the more *specific* one wins: an id beats a class, a class beats a tag name, and on a tie the later rule wins. `[data-theme='riso'] button` would beat `.layers button` (an attribute counts like a class), giving the borderless layer rows thick borders. Wrapping it as `:where([data-theme='riso']) button` makes the attribute part count for nothing, so it only beats the plain `button` rule, and every button with its own look keeps it.
+
+**Looks only, not layout.** The Riso rules change colours, borders, shadows and fonts, never sizes or positions. That keeps the phone layout (Step 12) working in both themes without a second copy of it. The one exception, smaller tabs on phones, sits in its own small media rule.
+
+**Painting before the first frame.** `useTheme()` uses `useLayoutEffect`, which runs after React updates the page but *before* the browser draws it. A plain `useEffect` would run after the first frame, so for a split second the app would flash up in Gallery.
+
+### Try this yourself
+
+1. In index.css, change `--accent-2` (the pink) under the Riso section to yellow, `#ffd23f`.
+2. Make the offset shadows bigger: change `--sheet-shadow` to `8px 8px 0 #1c1b19`.
+3. Add a third theme: add `{ id: 'night', name: 'Night' }` to `THEMES` in theme.ts, then a `:root[data-theme='night']` block in index.css with dark colours. The picker shows it automatically.
+

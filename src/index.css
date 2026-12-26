@@ -3,6 +3,9 @@
    app's name and big headings. */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/fraunces';
+/* The Riso Print theme's typefaces (see the end of this file). */
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/archivo-black';
 
 /* Colours are defined once here as variables and reused everywhere.
    The look is "Gallery": warm paper whites, a deep teal accent, and the
@@ -18,6 +21,8 @@
   --workspace: #efebe4;
   --border: #e3ddd2;
   --accent: #0f766e;
+  /* A darker accent, for hovering over accent-coloured buttons. */
+  --accent-strong: #0b5c55;
   --accent-soft: #e0f0ee;
   --danger: #b4381f;
 
@@ -27,6 +32,8 @@
   --sheet-shadow: 0 10px 40px rgb(60 40 20 / 0.1);
   --radius: 10px;
   --radius-sheet: 20px;
+  /* Behind the card in Design (see .app.gallery in App.css). */
+  --app-backdrop: radial-gradient(ellipse at 50% 45%, #fffdf9 0, #f3efe8 55%, #e9e3d8 100%);
 
   --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Fraunces Variable', Georgia, serif;
@@ -42,3 +49,36 @@
 body {
   margin: 0;
 }
+
+/* ----- Riso Print theme -----
+   Chosen with the Theme drop-down (theme.ts puts data-theme="riso" on
+   <html>). Like a print made on a risograph: cream paper, black ink outlines,
+   flat teal and hot pink, chunky headings, and shadows that are solid offset
+   shapes instead of soft blurs. Only the values change here; the extra shape
+   rules (thick borders, stamped tabs...) are at the end of App.css. */
+:root[data-theme='riso'] {
+  --text: #1c1b19;
+  --muted: #4d4943;
+  --surface: #f6f0e3;
+  --paper: #fffdf7;
+  --workspace: #efe7d4;
+  --border: #1c1b19;
+  --accent: #0f766e;
+  --accent-strong: #0b5c55;
+  --accent-soft: #ffd6e5;
+  /* The second ink colour, used for highlights. */
+  --accent-2: #ff6fa3;
+  --danger: #c2271f;
+
+  --sheet: #fffdf7;
+  --sheet-border: #1c1b19;
+  --sheet-shadow: 5px 5px 0 #1c1b19;
+  --radius: 0;
+  --radius-sheet: 0;
+  /* Halftone dots. */
+  --app-backdrop: radial-gradient(#1c1b19 0.8px, transparent 0.9px) 0 0 / 10px 10px, #efe7d4;
+
+  --font-ui: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Archivo Black', 'Arial Black', sans-serif;
+}
+
