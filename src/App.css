@@ -1918,6 +1918,249 @@ ol.rules-toc button::before {
   display: none;
 }
 
+/* ----- Table tab ----- */
+
+.app.table-mode {
+  grid-template-columns: 230px 1fr 290px;
+}
+
+/* Before the table is set up: a short explanation in the middle. */
+.table-empty {
+  grid-column: 1 / -1;
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 0 16px;
+}
+
+.table-empty h2 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.table-area {
+  grid-area: work;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The felt: a green cloth, like a card table. */
+.table-felt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, rgb(255 255 255 / 0.06), transparent 70%),
+    #24533f;
+  /* Without this, a finger on a phone would scroll the page instead of
+     dragging cards. */
+  touch-action: none;
+}
+
+.table-zoom {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 4px;
+  background: var(--sheet);
+  border-radius: 999px;
+  box-shadow: var(--sheet-shadow);
+}
+
+.table-zoom button {
+  min-width: 32px;
+  border-radius: 999px;
+}
+
+/* Your hand: a wooden rail under the felt. */
+.table-hand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 150px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  background: #3b2a1e;
+  border-top: 3px solid #5a4030;
+  touch-action: none;
+}
+
+.table-hand.drop {
+  background: #4a3626;
+  box-shadow: inset 0 0 0 3px #f4c542;
+}
+
+.table-hand .hint {
+  color: #e8dccb;
+}
+
+.hand-card {
+  position: relative;
+  flex: none;
+  height: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: grab;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+  transition: transform 0.12s;
+}
+
+.hand-card:hover {
+  transform: translateY(-6px);
+}
+
+.hand-card.selected {
+  outline: 3px solid #f4c542;
+}
+
+.hand-card.lifted {
+  opacity: 0.3;
+}
+
+/* A gold line shows where a dragged card would go in. */
+.hand-card.insert-before {
+  margin-left: 10px;
+  box-shadow: -9px 0 0 -6px #f4c542, 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+.hand-card img,
+.table-ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The card that follows the pointer while you drag it. */
+.table-ghost {
+  position: fixed;
+  z-index: 100;
+  border-radius: 3.5%;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.45);
+  opacity: 0.92;
+}
+
+.table-ghost.face-down {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2540;
+  border: 2px solid #c9a85a;
+  color: #e7d6a6;
+  font-family: var(--font-display);
+}
+
+.table-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.table-list li {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.table-list-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.table-list-name[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.table-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zone-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.zone-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.zone-colors button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.zone-colors button[aria-checked='true'] {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.zone-colors input[type='color'] {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+}
+
+.table-preview {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  border-radius: 4.5%;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.deck-list {
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.deck-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.deck-list span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deck-list input {
+  width: 56px;
+}
+
+
 /* "Phones": narrow screens, or a phone turned sideways. The same rule is
    in mobile.ts (PHONE_QUERY), so keep the two in step.
 
@@ -1928,7 +2171,8 @@ ol.rules-toc button::before {
 @media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
   .app,
   .app.cards-mode,
-  .app.rules-mode {
+  .app.rules-mode,
+  .app.table-mode {
     /* minmax(0, ...) lets the column be narrower than its widest content
        (like the toolbar), which then scrolls instead of widening the page. */
     grid-template-columns: minmax(0, 1fr);
@@ -1977,6 +2221,12 @@ ol.rules-toc button::before {
   /* The bottom bar already picks Layers / Assets / Fields. */
   .left-tabs {
     display: none;
+  }
+
+  /* A smaller hand leaves more of the table on a phone. */
+  .table-hand {
+    height: 100px;
+    padding: 8px 10px;
   }
 
   .phone-nav {
@@ -2038,11 +2288,14 @@ ol.rules-toc button::before {
     display: none;
   }
 
+  /* Five tabs don't always fit, so they scroll sideways if needed. */
   .mode-tabs {
     flex: 1;
     min-width: 0;
     gap: 2px;
     padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .mode-tabs button {
@@ -2174,7 +2427,8 @@ ol.rules-toc button::before {
 @media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
   .app,
   .app.cards-mode,
-  .app.rules-mode {
+  .app.rules-mode,
+  .app.table-mode {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
