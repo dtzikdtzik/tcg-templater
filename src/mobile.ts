@@ -2,7 +2,7 @@ import Konva from 'konva'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
 // When the screen is "phone sized": narrow, or a phone turned sideways.
-// App.css uses the same rule (search for "Phones"), so keep the two in step.
+// App.css uses the same rule twice (search for "Phones"), so keep them in step.
 export const PHONE_QUERY = '(max-width: 760px), (max-height: 500px) and (pointer: coarse)'
 
 // True while a CSS media query matches, and updates when it stops (or

@@ -831,7 +831,7 @@ button.primary {
 }
 
 button.primary:hover:not(:disabled) {
-  background: #2569c2;
+  background: var(--accent-strong);
 }
 
 /* ----- Keyboard shortcuts list ----- */
@@ -1678,7 +1678,7 @@ ol.rules-toc button::before {
    App.tsx adds the `gallery` class (and `with-strip` when there are cards). */
 .app.gallery {
   grid-template-columns: 300px minmax(0, 1fr) 340px;
-  background: radial-gradient(ellipse at 50% 45%, #fffdf9 0, #f3efe8 55%, #e9e3d8 100%);
+  background: var(--app-backdrop);
 }
 
 .app.gallery .topbar {
@@ -1905,6 +1905,32 @@ ol.rules-toc button::before {
   }
 }
 
+/* ----- Theme picker ----- */
+
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.theme-picker select {
+  color: var(--text);
+}
+
+/* The copy in the phone's ☰ menu only shows on phones. */
+.theme-picker.in-menu {
+  display: none;
+}
+
+@media (max-width: 1499px) {
+  .theme-picker-label {
+    display: none;
+  }
+}
+
 /* ----- Phones ----- */
 
 /* Short button names are only for phones (see below). */
@@ -2054,6 +2080,20 @@ ol.rules-toc button::before {
   /* No room for ⌨ next to four tabs. Press ? or use the link in Instructions. */
   .shortcuts-button {
     display: none;
+  }
+
+  /* The theme picker moves into the ☰ menu. */
+  .theme-picker.in-topbar {
+    display: none;
+  }
+
+  .theme-picker.in-menu {
+    display: flex;
+    padding: 6px 4px;
+  }
+
+  .theme-picker.in-menu .theme-picker-label {
+    display: inline;
   }
 
   /* Short button names where long ones don't fit. */
@@ -2297,5 +2337,212 @@ ol.rules-toc button::before {
 
   .rulebook-print dd {
     margin: 0 0 8px 16px;
+  }
+}
+
+/* ----- Riso Print theme: shapes -----
+   The colours and fonts are in index.css. These rules add what variables
+   can't: thick ink outlines, solid offset shadows, stamped tabs and
+   highlighter headings. They change only looks, never where things sit, so
+   the phone layout works the same in both themes. */
+
+/* :where() gives these rules no extra weight, so buttons that have their own
+   look (layer rows, links, tabs...) keep it. */
+:where([data-theme='riso']) button,
+:where([data-theme='riso']) select {
+  border-width: 2px;
+  border-color: var(--text);
+  box-shadow: 2px 2px 0 var(--text);
+  font-weight: 500;
+}
+
+/* Pressing a button pushes it "into" its shadow. */
+:where([data-theme='riso']) button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* Borderless buttons (rows in lists, links) get no shadow either. */
+[data-theme='riso'] :is(.layers, .fold-heading, .help-nav, .rules-toc, .phone-nav) button,
+[data-theme='riso'] .keyword-link,
+[data-theme='riso'] .link-button {
+  box-shadow: none;
+}
+
+:where([data-theme='riso']) button:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--accent-soft);
+}
+
+[data-theme='riso'] button.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+:where([data-theme='riso']) input:not([type='checkbox'], [type='color'], [type='range']),
+:where([data-theme='riso']) textarea {
+  border-width: 2px;
+  border-color: var(--text);
+  border-radius: 0;
+}
+
+[data-theme='riso'] .app .topbar {
+  background: var(--surface);
+  border-bottom: 3px solid var(--text);
+}
+
+[data-theme='riso'] .topbar h1 {
+  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: 3px 2px 0 var(--accent-2);
+}
+
+/* Mode tabs look like stamped labels; the open one is inked in teal. */
+[data-theme='riso'] .mode-tabs {
+  gap: 8px;
+}
+
+[data-theme='riso'] .mode-tabs button {
+  padding: 4px 12px;
+  border: 2px solid var(--text);
+  background: var(--paper);
+  color: var(--text);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+[data-theme='riso'] .tabs.mode-tabs button[aria-selected='true'] {
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 var(--text);
+}
+
+/* The smaller tab rows (Layers / Assets / Fields...). */
+[data-theme='riso'] .tabs:not(.mode-tabs),
+[data-theme='riso'] .app.gallery .left-tabs {
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+
+[data-theme='riso'] .tabs:not(.mode-tabs) button {
+  border: 2px solid var(--text);
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 700;
+}
+
+[data-theme='riso'] .tabs:not(.mode-tabs) button[aria-selected='true'] {
+  background: var(--accent-2);
+  box-shadow: 2px 2px 0 var(--text);
+}
+
+/* Panel headings: chunky capitals on a slightly crooked strip of highlighter. */
+[data-theme='riso'] .panel h2,
+[data-theme='riso'] .panel h3 {
+  display: table;
+  padding: 1px 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text);
+  background: var(--accent-2);
+  transform: rotate(-1.5deg);
+}
+
+[data-theme='riso'] .panel h3 {
+  background: #ffd23f;
+}
+
+[data-theme='riso'] .app .panel,
+[data-theme='riso'] .floating-toolbar,
+[data-theme='riso'] .card-strip {
+  border-width: 2px;
+  backdrop-filter: none;
+}
+
+[data-theme='riso'] .floating-toolbar {
+  border-radius: 0;
+}
+
+/* Inside the pill and the strip, buttons stay flat until you point at them. */
+[data-theme='riso'] .floating-toolbar button,
+[data-theme='riso'] .floating-toolbar select,
+[data-theme='riso'] .strip-arrow,
+[data-theme='riso'] .strip-card {
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+[data-theme='riso'] .floating-toolbar button:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
+[data-theme='riso'] .strip-template {
+  border: 2px dashed var(--text);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-theme='riso'] .strip-template.active {
+  border-style: solid;
+  background: var(--accent);
+  color: #fff;
+}
+
+[data-theme='riso'] .strip-card[aria-pressed='true'] {
+  outline: 3px solid var(--text);
+  box-shadow: 5px 5px 0 var(--accent-2);
+}
+
+[data-theme='riso'] .card-strip-label strong {
+  font-weight: 400;
+}
+
+[data-theme='riso'] .badge {
+  border-radius: 0;
+  color: var(--text);
+  background: #ffd23f;
+  font-weight: 700;
+}
+
+/* Dialogs get the same ink outline and offset shadow as the sheets. */
+[data-theme='riso'] dialog {
+  border: 2px solid var(--text);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-theme='riso']) button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Text boxes inside the cards table keep a thin outline, so the table
+   doesn't turn into a wall of thick black boxes. */
+[data-theme='riso'] .cards-table :is(input, select, textarea) {
+  border-width: 1px;
+  box-shadow: none;
+}
+
+/* Phones: the stamped tabs need to be smaller to fit next to ☰. Same media
+   rule as the "Phones" section above (and PHONE_QUERY in mobile.ts). */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  [data-theme='riso'] .mode-tabs {
+    gap: 4px;
+  }
+
+  [data-theme='riso'] .mode-tabs button {
+    padding: 3px 5px;
+    font-size: 11px;
   }
 }

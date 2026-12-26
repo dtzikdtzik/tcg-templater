@@ -29,6 +29,8 @@ import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { HelpDialog } from './help/HelpDialog'
 import { Toolbar } from './panels/Toolbar'
 import { CardStrip } from './panels/CardStrip'
+import { ThemePicker } from './panels/ThemePicker'
+import { useTheme } from './theme'
 import type { ImportResult } from './importers/cardconjurer'
 import { downloadProject, loadSavedProject, parseProject, saveProject } from './project/storage'
 import type { SampleProject } from './project/samples'
@@ -78,6 +80,8 @@ function App() {
   )
 
   const [mode, setMode] = useState<Mode>('design')
+  // The app's look: Gallery or Riso Print (see theme.ts).
+  const [theme, setTheme] = useTheme()
   // Which section of the Rules tab is open.
   const [rulesPage, setRulesPage] = useState<RulesPage>(null)
 
@@ -520,8 +524,10 @@ function App() {
                 title="Bring in cards made with Card Conjurer">Import…</button>
               <button type="button" onClick={() => downloadProject(history.present, assetsById)}
                 title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
+              <ThemePicker theme={theme} onChange={setTheme} className="in-menu" />
             </div>
           )}
+          <ThemePicker theme={theme} onChange={setTheme} className="in-topbar" />
           <button type="button" className="note-button" onClick={() => setNoteDialog({ about: currentTarget() })}
             title={withKeys('Write a quick note', 'N')} aria-label="Write a quick note">
             ✎<span className="long-label"> Note</span>
