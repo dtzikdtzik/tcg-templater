@@ -670,3 +670,49 @@ This guide (GUIDE.md) is about how the code works. The in-app Instructions are a
 2. Make the offset shadows bigger: change `--sheet-shadow` to `8px 8px 0 #1c1b19`.
 3. Add a third theme: add `{ id: 'night', name: 'Night' }` to `THEMES` in theme.ts, then a `:root[data-theme='night']` block in index.css with dark colours. The picker shows it automatically.
 
+## Step 17: The Table tab (a virtual prototyping table)
+
+![The Table tab](table-tab.png)
+
+### What you can do now
+
+- A fifth tab, **Table** (<kbd>Alt</kbd>+<kbd>5</kbd>), is a card table to try your game on before printing anything.
+- **Decks** are built from your cards with a number of copies each. On the table a deck is a face-down pile: click it to draw, drag its top card onto the table, shuffle it, or reset it. A deck with no cards in its list is an empty pile, like a discard pile, and can lie face up.
+- **Zones** are named, coloured areas you draw on the table, such as "Battlefield" or "Graveyard".
+- **Cards** on the table can be dragged, flipped face down, tapped (turned sideways) and put back into your hand or onto a pile. Your **hand** sits along the bottom.
+- Everything is measured in millimetres, so cards and zones have their real sizes compared to each other.
+- Undo works on the table, and the table is saved in the project (and in project files).
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/table/model.ts` | The table's data (zones, decks, cards lying on the table, your hand) and every change to it: `moveCard`, `draw`, `resetDeck`, `shuffled`… No React in here. |
+| `src/table/TableView.tsx` | The tab itself: the panels, the hand, and turning presses into clicks, drags and drops. |
+| `src/table/TableCanvas.tsx` | Draws the tabletop with Konva: zones, piles and cards. |
+| `src/table/useCardImages.ts` | Draws each card once into a picture, so the table stays quick. |
+| `src/table/shortcuts.ts` | The table's keys (D, S, F, T, H). |
+| `src/project/types.ts`, `storage.ts` | The project gets an optional `table`, which is saved and loaded with the rest. |
+| `src/App.tsx`, `App.css` | The new tab, its layout, and its phone buttons. |
+| `src/help/topics.tsx` | A new Instructions page, "Trying your game on a table". |
+
+### Ideas worth knowing
+
+**Copies, not cards.** A card in the Cards tab is a *design*. A deck with "Goblin × 3" needs three physical copies that can be in three places at once. So each copy gets its own id (`CardCopy`) and points at its design with `cardId`. Change the design and every copy on the table changes with it.
+
+**One move to rule them all.** Drawing, playing, discarding and picking a card back up are all the same thing: take a card from somewhere, put it somewhere else. `moveCard(table, from, to)` does exactly that, with three kinds of "from" (table, hand, top of a pile) and three kinds of "to". Every button and every drag ends up calling it.
+
+**A fair shuffle.** `shuffled()` is the Fisher–Yates shuffle. The well-known shortcut `list.sort(() => Math.random() - 0.5)` looks random but isn't: some orders come up far more often than others. It's also why shuffling happens *before* the change is handed to Undo: redo then brings back the very same order.
+
+**Clicks vs. drags.** Pressing a card doesn't move it straight away. The press is remembered as a "gesture"; if the pointer moves more than 4 pixels it becomes a drag, and if you let go before that it's a click (or a double-click, if it's the second click within 350 ms). That's how one card can be clicked, double-clicked and dragged without the three getting mixed up.
+
+**Drawing once, showing many times.** A card has dozens of elements. Drawing all of them for 60 cards on every mouse move would be slow, so `useCardImages` draws each card once into a picture with the exporter's `renderDrawing`, and the table only moves pictures around. A cache keyed by the card's whole filled-in template means only cards that really changed are drawn again.
+
+**The floating card.** While you drag, the card is a plain HTML element that follows the pointer above everything else (`position: fixed`). That lets it travel from the Konva tabletop into the HTML hand and back, which a Konva shape couldn't do.
+
+### Try this yourself
+
+1. In `model.ts`, change `ZONE_COLORS` to add your own colour to the zone colour buttons.
+2. In `TableCanvas.tsx`, give `CardBack` a different colour or put a symbol in the middle.
+3. In `starterTable()`, make the starter table also include a "Hand" zone.
+4. Harder: add a "Draw 7" button next to Draw in the left panel. (Hint: call `draw()` seven times inside one `changeTable`, so it's a single Undo step.)

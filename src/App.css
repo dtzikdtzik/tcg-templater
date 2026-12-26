@@ -49,6 +49,11 @@
   margin-left: auto;
 }
 
+/* "Save as file" stays on one line when the top bar gets crowded. */
+.file-actions button {
+  white-space: nowrap;
+}
+
 .zoom-label {
   min-width: 44px;
   text-align: center;
