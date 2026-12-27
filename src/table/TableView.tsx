@@ -3,10 +3,16 @@ import { cardSize } from '../editor/card'
 import type { Asset } from '../library/types'
 import { cardTitle } from '../project/cards'
 import type { Project } from '../project/types'
+import { describeAbility } from '../game/describe'
+import {
+  abilitiesOf, activate, choose, costOf, drewByHand, type GameContext, playedFromHand, playerName, resourceName,
+  statValue, waitingFor,
+} from '../game/engine'
 import { useShortcuts, withKeys } from '../shortcuts'
+import { GameBar } from './GameBar'
 import {
   type CardSource, type CardTarget, changeDeck, changePiece, changeZone, draw, listChanged, makeDeck, moveCard,
-  newTableId, rebuildPile, removeDeck, resetAll, resetDeck, shuffled, starterTable, type TableState, type TableZone,
+  newTableId, rebuildPile, removeDeck, resetAll, resetDeck, shuffled, starterTable, type TablePiece, type TableState, type TableZone,
   withoutMissingCards, ZONE_COLORS,
 } from './model'
 import { tableShortcuts } from './shortcuts'
@@ -60,6 +66,15 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
   const changeTable = useCallback((update: (t: TableState) => TableState, mergeKey?: string) =>
     onChange((p) => (p.table ? { ...p, table: update(withoutMissingCards(p.table, p.cards)) } : p),
       mergeKey && `table:${mergeKey}`), [onChange])
+
+  // With a game setup (the Game tab), the table can run a game: it counts
+  // draws and plays, pays costs and carries out abilities. These two wrap a
+  // change so that happens only while a game is running.
+  const ctx: GameContext | null = project.game
+    ? { game: project.game, template, cards, glossary: project.glossary ?? [] } : null
+  const afterDraw = (t: TableState) => (ctx && t.play ? drewByHand(ctx, t) : t)
+  const afterPlay = (t: TableState, copyId: string) => (ctx && t.play ? playedFromHand(ctx, t, copyId) : t)
+  const waiting = table && waitingFor(table)
 
   const [selection, setSelection] = useState<Selection>(null)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -257,10 +272,15 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
     const dy = (client.y - g.start.y) / view.scale
     if (g.kind === 'card') {
       const src = g.source
+      // The game is waiting for you to pick a card: this click is the pick.
+      if (!g.moved && waiting && ctx && src.kind !== 'pileTop' && (src.kind === 'hand') === (waiting.effect.kind === 'discard')) {
+        changeTable((t) => choose(ctx, t, src.id))
+        return
+      }
       if (!g.moved) {
         if (src.kind === 'pileTop') {
           // Clicking a pile draws its top card.
-          changeTable((t) => draw(t, src.deckId))
+          changeTable((t) => afterDraw(draw(t, src.deckId)))
           setSelection({ kind: 'deck', id: src.deckId })
         } else if (src.kind === 'piece') {
           setSelection({ kind: 'piece', id: src.id })
@@ -273,7 +293,12 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
       }
       const target = dropTarget(client, g)
       if (!target) return
-      changeTable((t) => moveCard(t, src, target))
+      changeTable((t) => {
+        const moved = moveCard(t, src, target)
+        if (src.kind === 'hand' && target.kind === 'table') return afterPlay(moved, src.id)
+        if (src.kind === 'pileTop' && target.kind === 'hand') return afterDraw(moved)
+        return moved
+      })
       if (target.kind === 'table') {
         // A card taken off a pile or out of your hand gets a new id only in
         // spirit: it's the same copy, so keep it selected.
@@ -299,7 +324,7 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
   // Plays a card from your hand to the middle of what you can see.
   function playToTable(copyId: string) {
     const at = { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale }
-    changeTable((t) => moveCard(t, { kind: 'hand', id: copyId }, { kind: 'table', ...at }))
+    changeTable((t) => afterPlay(moveCard(t, { kind: 'hand', id: copyId }, { kind: 'table', ...at }), copyId))
     setSelection({ kind: 'piece', id: copyId })
   }
 
@@ -323,7 +348,7 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
     if (source) changeTable((t) => moveCard(t, source, { kind: 'pile', deckId }))
     setSelection(null)
   }
-  const drawFrom = (deckId?: string) => deckId && changeTable((t) => draw(t, deckId))
+  const drawFrom = (deckId?: string) => deckId && changeTable((t) => afterDraw(draw(t, deckId)))
   const shuffle = (deckId?: string) => {
     const deck = table?.decks.find((d) => d.id === deckId)
     // Shuffled here, outside the change, so Undo and Redo bring back the same order.
@@ -405,6 +430,19 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
     const c = cards.find((x) => x.id === cardId)
     return c ? cardTitle(template, c, cardIndex.get(cardId)!) : ''
   }
+  // Small labels under cards on the table while a game runs: who owns the
+  // card and its stats, like "P1 · 3/2".
+  const badges = new Map<string, { text: string; changed: boolean }>()
+  if (ctx && table.play) {
+    for (const piece of table.pieces) {
+      if (piece.faceDown) continue
+      const stats = ctx.game.stats.map((s) => statValue(ctx, piece, s.id))
+      const owner = ctx.game.players.length > 1 && piece.owner !== undefined ? `P${piece.owner + 1}` : ''
+      const text = [owner, stats.join('/')].filter(Boolean).join(' · ')
+      const changed = Object.values({ ...piece.mods, ...piece.temp }).some((n) => n !== 0)
+      if (text) badges.set(piece.id, { text, changed })
+    }
+  }
   const previewId = hovered ?? (selectedPiece ?? selectedHand)?.cardId ?? null
   const preview = previewId ? pictures.get(previewId) : undefined
   const backLabel = template.name || 'TCG'
@@ -449,7 +487,7 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
           {table.pieces.length} on the table, {table.hand.length} in hand.
         </p>
         <button type="button" onClick={() => {
-          changeTable(resetAll)
+          changeTable((t) => ({ ...resetAll(t), play: undefined }))
           setSelection(null)
         }} title="Every card goes back to its deck, and each deck is shuffled">
           Reset table
@@ -460,10 +498,13 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
       </aside>
 
       <section className="table-area">
+        {ctx ? <GameBar ctx={ctx} table={table} changeTable={changeTable} /> : (
+          <p className="game-bar hint">Describe how your game is played on the Game tab, and the table can run the turns for you.</p>
+        )}
         <div className="table-felt" ref={boxRef}>
           {size.width > 0 && (
             <TableCanvas width={size.width} height={size.height} view={view} table={shownTable} card={card}
-              pictures={pictures} backLabel={backLabel}
+              pictures={pictures} backLabel={backLabel} badges={badges}
               hiddenPieceId={dragging?.source.kind === 'piece' ? dragging.source.id : undefined}
               selectedId={selection?.id}
               targetDeckId={target?.kind === 'pile' ? target.deckId : undefined}
@@ -483,6 +524,9 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
 
         <div className={target?.kind === 'hand' ? 'table-hand drop' : 'table-hand'} ref={handRef}
           aria-label="Your hand">
+          {ctx && table.play && ctx.game.players.length > 1 && (
+            <span className="hand-owner">{playerName(ctx, table.play.active)}</span>
+          )}
           {table.hand.length === 0 && <span className="hint">Your hand is empty. Click a deck to draw.</span>}
           {table.hand.map((copy, i) => {
             const picture = pictures.get(copy.cardId)
@@ -534,6 +578,8 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
                 Edit this card
               </button>
             </div>
+            {ctx && <CardGameInfo ctx={ctx} table={table} cardId={(selectedPiece ?? selectedHand)!.cardId}
+              piece={selectedPiece} changeTable={changeTable} />}
           </>
         )}
 
@@ -675,4 +721,55 @@ function zoneAfter(zone: TableZone, resize: boolean, dx: number, dy: number): Pa
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
+}
+
+// A card's cost, stats and abilities, under its picture in the right panel.
+function CardGameInfo({ ctx, table, cardId, piece, changeTable }: {
+  ctx: GameContext
+  table: TableState
+  cardId: string
+  piece?: TablePiece
+  changeTable: (update: (t: TableState) => TableState, mergeKey?: string) => void
+}) {
+  const { game } = ctx
+  const abilities = abilitiesOf(ctx, cardId)
+  const cost = costOf(ctx, cardId)
+  const running = !!table.play
+  return (
+    <div className="card-game-info">
+      {(cost > 0 && game.costResource) || (piece && game.stats.length > 0) ? (
+        <p className="card-game-stats">
+          {cost > 0 && game.costResource && <span>Costs {cost} {resourceName(ctx, game.costResource)}</span>}
+          {piece && game.stats.map((s) => {
+            const value = statValue(ctx, piece, s.id)
+            const change = (piece.mods?.[s.id] ?? 0) + (piece.temp?.[s.id] ?? 0)
+            return (
+              <span key={s.id}>
+                {s.name} <b>{value}</b>{change !== 0 && <small> ({change > 0 ? '+' : ''}{change})</small>}
+              </span>
+            )
+          })}
+        </p>
+      ) : null}
+      {abilities.length > 0 && (
+        <ul className="card-abilities">
+          {abilities.map(({ ability, from }) => (
+            <li key={`${from ?? ''}:${ability.id}`}>
+              {from && <strong>{from}: </strong>}{describeAbility(ability, game)}
+              {ability.trigger === 'activate' && piece && (
+                <button type="button" disabled={!running} title={running ? undefined : 'Start a game first'}
+                  onClick={() => changeTable((t) => activate(ctx, t, piece.id, ability))}>Use</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {piece && (piece.mods || piece.temp) && (
+        <button type="button" className="link-button"
+          onClick={() => changeTable((t) => ({ ...t, pieces: t.pieces.map((p) => (p.id === piece.id ? { ...p, mods: undefined, temp: undefined } : p)) }))}>
+          Clear stat changes
+        </button>
+      )}
+    </div>
+  )
 }

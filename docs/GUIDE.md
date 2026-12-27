@@ -716,3 +716,49 @@ This guide (GUIDE.md) is about how the code works. The in-app Instructions are a
 2. In `TableCanvas.tsx`, give `CardBack` a different colour or put a symbol in the middle.
 3. In `starterTable()`, make the starter table also include a "Hand" zone.
 4. Harder: add a "Draw 7" button next to Draw in the left panel. (Hint: call `draw()` seven times inside one `changeTable`, so it's a single Undo step.)
+
+## Step 18: The Game tab (rules the table can follow)
+
+![A game running on the Table](game-tab.png)
+
+### What you can do now
+
+- A sixth tab, **Game** (<kbd>Alt</kbd>+<kbd>6</kbd>), describes how your game is played, with menus instead of sentences: players and their decks, resources (Life, Mana…), which fields hold a card's cost and stats, limits, what everyone does when a game starts, and the phases of a turn.
+- Cards and keywords get **abilities** built from 13 building blocks: draw, discard, gain / lose / set a resource, deal damage, change a stat, destroy, return to hand, tap, untap, untap all, shuffle. Each ability has a trigger: when played, when you use it, at the start of your turn, or when destroyed. A sentence under each one reads it back.
+- On the **Table**, **▶ Start a game** shuffles, deals the starting hands and runs the turns. Playing a card pays its cost and sets off its abilities; effects that need a card ask you to click one; stats show on a tag under each card; a log lists everything.
+- Breaking a rule (not enough Mana, too many cards in hand, an extra draw) shows a **warning**. Nothing is ever blocked.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/game/types.ts` | The shapes of a game setup (`GameSetup`), an effect, an ability, and a game in progress (`PlayState`). |
+| `src/game/engine.ts` | The rules engine: starting a game, phases and turns, paying costs and running effects. Plain functions, no React. |
+| `src/game/describe.ts` | Turns effects and abilities into sentences, for the editor and the log. |
+| `src/game/defaults.ts` | The starter game, a new effect or ability with sensible settings, and reading a setup from a file. |
+| `src/game/GameView.tsx` | The Game tab: the Setup and Turns pages and the abilities of each card and keyword. |
+| `src/game/EffectsEditor.tsx` | A list of effects built from menus, used for abilities, phases and setup. |
+| `src/table/GameBar.tsx` | The bar above the table while you play: turn, phases, resources, warnings, choices, log. |
+| `src/table/model.ts` | Cards on the table can remember their owner and stat changes; waiting players' hands; the running game. |
+| `src/table/TableView.tsx`, `TableCanvas.tsx` | Drawing and playing tell the engine; clicks answer "choose a card"; stat tags; abilities in the right panel. |
+| `src/project/types.ts`, `storage.ts` | The project gets an optional `game`, saved with the rest. |
+| `src/App.tsx`, `App.css`, `src/help/topics.tsx` | The new tab, its styles, and a new Instructions page, "Letting the table run your game". |
+
+### Ideas worth knowing
+
+**Data, not code.** An ability isn't a piece of program, it's data: `{ trigger: 'play', effects: [{ kind: 'draw', count: 2, who: 'you' }] }`. The engine has one bit of code per *kind* of effect, and any number of cards can combine them. That's why a card designer can make new abilities without programming, and also the limit: an ability that needs a new kind of effect needs new code in `apply()`.
+
+**A union type with a `kind`.** `Effect` is written as "one of these shapes", each with its own `kind`. In a `switch (effect.kind)`, TypeScript knows which shape you're in, so inside `case 'damage':` it knows there's an `amount` and a `stat`. Add a new kind to the type and forget it in a `switch`, and TypeScript complains.
+
+**A queue that can wait.** Effects run one by one from a queue (`runJobs`). When the next one needs you to pick a card, the engine simply stops and leaves the queue in the game state. Your click calls `choose()`, which does that effect and carries on with the rest. Because the queue is saved in the table, Undo works in the middle of an ability too.
+
+**Warn, don't block.** A prototype changes all the time, and a strict referee would get in the way. So `pay()` either pays or adds a warning, and never refuses the move itself. You stay in charge; the engine only does the bookkeeping.
+
+**Passing the table around.** There's still one hand tray. When the turn passes, `switchHand()` parks the current hand in `otherHands` and brings in the next player's, like handing the device to the next person.
+
+### Try this yourself
+
+1. In `starterGame()` in `defaults.ts`, change the starting Life to 30, or add a third player.
+2. In `describe.ts`, change the wording of a trigger in `TRIGGER_LABELS`.
+3. On the Game tab, give a keyword like "Haste" the ability "When played: untap this card", then play a card with that keyword.
+4. Harder: add a new effect kind, `mill` ("put the top N cards of your deck into your discard pile"). Add it to `Effect` in `types.ts`, then follow TypeScript's complaints: `EFFECT_LABELS` and `describeEffect` in `describe.ts`, `defaultEffect` in `defaults.ts`, the settings and `OTHER_KINDS` in `EffectsEditor.tsx`, and a `case` in `apply()` in `engine.ts`.

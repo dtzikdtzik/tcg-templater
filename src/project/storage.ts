@@ -1,6 +1,7 @@
 import { parseTemplate, TEMPLATE_VERSION } from '../editor/storage'
 import type { Asset } from '../library/types'
 import { iconsInText } from '../render/icons'
+import { parseGame } from '../game/defaults'
 import { parseTable } from '../table/model'
 import type { Project } from './types'
 
@@ -40,6 +41,7 @@ export function parseProject(text: string): LoadedProject {
       glossary: Array.isArray(data.glossary) ? data.glossary : undefined,
       notes: Array.isArray(data.notes) ? data.notes : undefined,
       table: parseTable(data.table),
+      game: parseGame(data.game),
     }
     return { project: { template, cards: data.cards, ...extras }, assets: [...assets, ...(data.assets ?? [])] }
   }
@@ -65,8 +67,8 @@ export function downloadProject(project: Project, library: Map<string, Asset>) {
   const rulesTexts = [...(project.rules ?? []), ...(project.glossary ?? [])].map((r) => r.text)
   for (const text of rulesTexts) iconsInText(text, library).forEach((id) => used.add(id))
   const assets = [...used].map((id) => library.get(id)).filter((a) => a && !a.builtIn)
-  const { template, cards, rules, glossary, notes, table } = project
-  const file = { version: TEMPLATE_VERSION, template, cards, rules, glossary, notes, table, assets }
+  const { template, cards, rules, glossary, notes, table, game } = project
+  const file = { version: TEMPLATE_VERSION, template, cards, rules, glossary, notes, table, game, assets }
   downloadBlob(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
     `${project.template.name || 'project'}.tcg.json`)
 }
