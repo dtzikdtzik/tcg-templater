@@ -30,6 +30,8 @@ type Props = {
   // The pile a dragged card would land on, to light it up.
   targetDeckId?: string
   backLabel: string
+  // Labels under cards while a game runs (owner and stats), by piece id.
+  badges?: Map<string, { text: string; changed: boolean }>
   onPress: (press: Press, e: PointerEvent) => void
   onWheel: (e: WheelEvent) => void
   onHover: (cardId: string | null) => void
@@ -65,6 +67,7 @@ export function TableCanvas(props: Props) {
             onPointerDown={press({ kind: 'piece', id: piece.id })}
             onPointerEnter={() => onHover(piece.cardId)} onPointerLeave={() => onHover(null)}>
             <CardFace {...props} piece={piece} />
+            {props.badges?.get(piece.id) && <Badge card={props.card} {...props.badges.get(piece.id)!} />}
             {piece.id === selectedId && <Outline card={props.card} scale={view.scale} />}
           </Group>
         ))}
@@ -97,6 +100,18 @@ export function CardBack({ card, label }: { card: { width: number; height: numbe
         cornerRadius={1.5} stroke="#c9a85a" strokeWidth={0.6} />
       <Text text={label} width={card.width} y={card.height / 2 - 3} align="center" fontSize={5}
         fontFamily="Fraunces Variable, Georgia, serif" fill="#e7d6a6" />
+    </Group>
+  )
+}
+
+// A small dark tag on the bottom edge of a card, gold when a stat was changed.
+function Badge({ card, text, changed }: { card: { width: number; height: number }; text: string; changed: boolean }) {
+  const width = Math.min(card.width - 4, text.length * 2.6 + 6)
+  return (
+    <Group y={card.height / 2 - 4} listening={false}>
+      <Rect x={-width / 2} width={width} height={7} cornerRadius={3.5} fill={changed ? '#f4c542' : 'rgba(0,0,0,0.75)'} />
+      <Text text={text} x={-width / 2} y={1.3} width={width} align="center" fontSize={4.4} fontStyle="600"
+        fill={changed ? '#1c1b19' : 'white'} wrap="none" />
     </Group>
   )
 }

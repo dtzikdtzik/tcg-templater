@@ -2192,6 +2192,322 @@ ol.rules-toc button::before {
 }
 
 
+/* ----- Game tab and the game bar on the Table ----- */
+
+.app.game-mode {
+  grid-template-columns: 240px 1fr;
+  grid-template-areas:
+    'topbar topbar'
+    'left   work';
+}
+
+.game-main {
+  overflow-y: auto;
+}
+
+.game-page {
+  max-width: 760px;
+  padding: 16px 24px 48px;
+}
+
+.game-page h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.game-section {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.game-section h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.game-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.game-row .field {
+  flex: 1 1 160px;
+}
+
+/* Text and number boxes on the Game tab look like the ones in Properties. */
+.game-page input:not([type='checkbox']) {
+  padding: 4px 6px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.game-table {
+  width: 100%;
+  margin-bottom: 8px;
+  border-collapse: collapse;
+}
+
+.game-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  padding: 2px 6px 4px 0;
+}
+
+.game-table td {
+  padding: 3px 6px 3px 0;
+}
+
+.game-table input:not([type='checkbox']),
+.game-table select {
+  width: 100%;
+}
+
+.icon-button {
+  min-width: 28px;
+  padding: 2px 6px;
+}
+
+.game-remove {
+  margin-left: auto;
+}
+
+.game-phase-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.game-phase-header input {
+  flex: 1;
+  font-weight: 600;
+}
+
+.game-phase-number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.game-summary {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  font-style: italic;
+}
+
+.game-inherited ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* One effect: its kind, its settings and the buttons, on one line that
+   wraps on narrow screens. */
+.effect-list {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+
+.effect-row {
+  margin-bottom: 6px;
+}
+
+.effect-row > * {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.effect-number {
+  width: 56px;
+}
+
+.effect-buttons {
+  white-space: nowrap;
+}
+
+.effect-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.game-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.game-bar.running {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.game-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.game-bar-buttons {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.game-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-phases li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.game-phases li[aria-current] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+
+.game-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.game-player.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.game-player-name {
+  font-weight: 600;
+}
+
+.game-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.game-counter button {
+  min-width: 22px;
+  padding: 0 4px;
+  line-height: 1.4;
+}
+
+.game-counter b {
+  min-width: 1.6em;
+  text-align: center;
+}
+
+.game-waiting {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff3c4;
+  color: #4a3a00;
+}
+
+.game-warnings {
+  align-items: flex-start;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fde2dc;
+  color: #6b1d0e;
+}
+
+.game-warnings ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-log summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.game-log ol {
+  max-height: 140px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.hand-owner {
+  flex: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: #f0dcc0;
+  font-weight: 600;
+}
+
+.card-game-info {
+  margin-top: 10px;
+}
+
+.card-game-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.card-abilities {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.card-abilities li {
+  margin-bottom: 6px;
+}
+
+.card-abilities button {
+  margin-left: 6px;
+  padding: 1px 10px;
+}
+
 /* "Phones": narrow screens, or a phone turned sideways. The same rule is
    in mobile.ts (PHONE_QUERY), so keep the two in step.
 
@@ -2203,7 +2519,8 @@ ol.rules-toc button::before {
   .app,
   .app.cards-mode,
   .app.rules-mode,
-  .app.table-mode {
+  .app.table-mode,
+  .app.game-mode {
     /* minmax(0, ...) lets the column be narrower than its widest content
        (like the toolbar), which then scrolls instead of widening the page. */
     grid-template-columns: minmax(0, 1fr);
@@ -2473,7 +2790,8 @@ ol.rules-toc button::before {
   .app,
   .app.cards-mode,
   .app.rules-mode,
-  .app.table-mode {
+  .app.table-mode,
+  .app.game-mode {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:

@@ -1,3 +1,4 @@
+import type { PlayState } from '../game/types'
 import type { Card } from '../project/types'
 
 // The data side of the Table tab: plain types and functions, no React.
@@ -33,6 +34,12 @@ export type TablePiece = CardCopy & {
   y: number
   faceDown: boolean
   tapped: boolean
+  // Only used while a game is running (see game/engine.ts): who played the
+  // card, and how its stats were changed, by stat id. `temp` changes go away
+  // at the end of the turn.
+  owner?: number
+  mods?: Record<string, number>
+  temp?: Record<string, number>
 }
 
 // A deck: a list of which cards go in it and how many of each, plus the pile
@@ -60,6 +67,12 @@ export type TableState = {
   pieces: TablePiece[]
   // Cards in your hand, left to right.
   hand: CardCopy[]
+  // While a game runs with more than one player, `hand` is the hand of the
+  // player whose turn it is. The others wait here, by player number, and
+  // swap in when their turn comes (like passing the table around).
+  otherHands?: Record<number, CardCopy[]>
+  // The game being played, if one was started (see game/engine.ts).
+  play?: PlayState
 }
 
 export const ZONE_COLORS = ['#2f6f4f', '#2b5c8a', '#8a3b2b', '#7a5a1e', '#5b3f7a', '#3d4a52']
@@ -119,6 +132,7 @@ export function resetDeck(table: TableState, deckId: string): TableState {
     ...table,
     pieces: table.pieces.filter((p) => !mine(p)),
     hand: table.hand.filter((c) => !mine(c)),
+    otherHands: mapHands(table.otherHands, (h) => h.filter((c) => !mine(c))),
     decks: table.decks.map((d) => {
       const kept = { ...d, pile: d.pile.filter((c) => !mine(c)) }
       if (d.id !== deckId) return kept
@@ -130,7 +144,7 @@ export function resetDeck(table: TableState, deckId: string): TableState {
 }
 
 export function resetAll(table: TableState): TableState {
-  const empty = { ...table, pieces: [], hand: [], decks: table.decks.map((d) => ({ ...d, pile: [] })) }
+  const empty = { ...table, pieces: [], hand: [], otherHands: undefined, decks: table.decks.map((d) => ({ ...d, pile: [] })) }
   return { ...empty, decks: empty.decks.map(rebuildPile) }
 }
 
@@ -149,7 +163,14 @@ export function listChanged(table: TableState, deck: TableDeck): boolean {
 }
 
 export function allCopies(table: TableState): CardCopy[] {
-  return [...table.pieces, ...table.hand, ...table.decks.flatMap((d) => d.pile)]
+  return [...table.pieces, ...table.hand, ...Object.values(table.otherHands ?? {}).flat(),
+    ...table.decks.flatMap((d) => d.pile)]
+}
+
+// Changes every waiting hand the same way.
+function mapHands(hands: TableState['otherHands'], change: (hand: CardCopy[]) => CardCopy[]): TableState['otherHands'] {
+  if (!hands) return hands
+  return Object.fromEntries(Object.entries(hands).map(([player, hand]) => [player, change(hand)]))
 }
 
 // Where a dragged card can come from, and where it can be dropped.
@@ -169,7 +190,7 @@ function take(table: TableState, from: CardSource): { copy: CardCopy; piece?: Ta
   if (from.kind === 'piece') {
     const piece = table.pieces.find((p) => p.id === from.id)
     if (!piece) return null
-    const { x: _x, y: _y, faceDown: _f, tapped: _t, ...copy } = piece
+    const { x: _x, y: _y, faceDown: _f, tapped: _t, owner: _o, mods: _m, temp: _e, ...copy } = piece
     return { copy, piece, rest: { ...table, pieces: table.pieces.filter((p) => p !== piece) } }
   }
   if (from.kind === 'hand') {
@@ -195,9 +216,10 @@ export function moveCard(table: TableState, from: CardSource, to: CardTarget): T
   if (to.kind === 'table') {
     // Cards from your hand land face up; cards taken off a pile keep the
     // pile's side up; a card moved on the table stays as it was.
-    const faceDown = piece ? piece.faceDown
-      : from.kind === 'pileTop' ? !table.decks.find((d) => d.id === from.deckId)?.faceUp : false
-    const placed: TablePiece = { ...copy, x: to.x, y: to.y, faceDown, tapped: piece?.tapped ?? false }
+    const faceDown = from.kind === 'pileTop' ? !table.decks.find((d) => d.id === from.deckId)?.faceUp : false
+    // A card that was already on the table keeps everything about it.
+    const placed: TablePiece = piece ? { ...piece, x: to.x, y: to.y }
+      : { ...copy, x: to.x, y: to.y, faceDown, tapped: false }
     // Added at the end, so it's drawn on top of everything else.
     return { ...rest, pieces: [...rest.pieces, placed] }
   }
@@ -245,6 +267,7 @@ export function withoutMissingCards(table: TableState, cards: Card[]): TableStat
     ...table,
     pieces: table.pieces.filter(ok),
     hand: table.hand.filter(ok),
+    otherHands: mapHands(table.otherHands, (h) => h.filter(ok)),
     decks: table.decks.map((d) => ({ ...d, pile: d.pile.filter(ok), list: d.list.filter((e) => known.has(e.cardId)) })),
   }
 }
@@ -257,5 +280,8 @@ export function parseTable(data: unknown): TableState | undefined {
   if (!Array.isArray(t.zones) || !Array.isArray(t.decks) || !Array.isArray(t.pieces) || !Array.isArray(t.hand)) {
     return undefined
   }
-  return { zones: t.zones, decks: t.decks, pieces: t.pieces, hand: t.hand }
+  const otherHands = t.otherHands && typeof t.otherHands === 'object' ? t.otherHands : undefined
+  const play = t.play && typeof t.play === 'object' && Array.isArray(t.play.resources) && Array.isArray(t.play.queue)
+    ? t.play : undefined
+  return { zones: t.zones, decks: t.decks, pieces: t.pieces, hand: t.hand, otherHands, play }
 }

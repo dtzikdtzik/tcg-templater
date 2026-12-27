@@ -43,11 +43,12 @@ import { type RulesPage, RulesView } from './rules/RulesView'
 import { isTyping, type Shortcut, useShortcuts, withKeys } from './shortcuts'
 import { tableShortcuts } from './table/shortcuts'
 import { TableView } from './table/TableView'
+import { GameView } from './game/GameView'
 import { useFitWhen, usePhone, usePinchZoom } from './mobile'
 import './App.css'
 
 type LeftTab = 'layers' | 'assets' | 'fields'
-type Mode = 'design' | 'cards' | 'assets' | 'rules' | 'table'
+type Mode = 'design' | 'cards' | 'assets' | 'rules' | 'table' | 'game'
 // On phones, the side panels slide up from the bottom one at a time.
 // 'left' and 'right' say which one is up, null means none (just the card).
 type Sheet = 'left' | 'right' | null
@@ -441,6 +442,7 @@ function App() {
       run: () => setMode('assets') },
     { group: 'General', label: 'Go to Rules', keys: ['Alt+4'], whileTyping: true, run: () => setMode('rules') },
     { group: 'General', label: 'Go to Table', keys: ['Alt+5'], whileTyping: true, run: () => setMode('table') },
+    { group: 'General', label: 'Go to Game', keys: ['Alt+6'], whileTyping: true, run: () => setMode('game') },
     { group: 'General', label: 'Write a quick note', keys: ['N'], run: () => setNoteDialog({ about: currentTarget() }) },
   ]
   // Esc also deselects (that one is in the designers' lists), but only when
@@ -478,7 +480,7 @@ function App() {
   return (
     <AssetsContext.Provider value={assetsById}>
       <div className={['app', mode === 'design' && !phone && 'gallery',
-        mode === 'design' && !phone && cards.length > 0 && 'with-strip', mode === 'cards' && 'cards-mode', mode === 'rules' && 'rules-mode', mode === 'table' && 'table-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
+        mode === 'design' && !phone && cards.length > 0 && 'with-strip', mode === 'cards' && 'cards-mode', mode === 'rules' && 'rules-mode', mode === 'table' && 'table-mode', mode === 'game' && 'game-mode', sheet && `sheet-${sheet}`, menuOpen && 'menu-open']
         .filter(Boolean).join(' ')}>
         <header className="topbar">
           <h1>TCG Templater</h1>
@@ -503,6 +505,10 @@ function App() {
             <button type="button" role="tab" aria-selected={mode === 'table'} onClick={() => setMode('table')}
               title={withKeys('Try your cards on a virtual table', 'Alt+5')}>
               Table
+            </button>
+            <button type="button" role="tab" aria-selected={mode === 'game'} onClick={() => setMode('game')}
+              title={withKeys('How your game is played: setup, turns and card abilities', 'Alt+6')}>
+              Game
             </button>
           </div>
           {mode === 'assets' ? (
@@ -626,6 +632,10 @@ function App() {
             assetsById={assetsById}
             onEditCard={(id) => openTarget({ kind: 'card', id })}
           />
+        )}
+
+        {mode === 'game' && (
+          <GameView project={history.present} onChange={changeProject} onOpenTable={() => setMode('table')} />
         )}
 
         {mode === 'design' && (
@@ -764,6 +774,12 @@ function phoneNavItems(mode: Mode): PhoneNavItem[] {
       { label: 'Sections', icon: '☰', sheet: 'left' },
       { label: 'Rules', icon: '§', sheet: null },
       { label: 'Notes', icon: '✎', sheet: 'right' },
+    ]
+  }
+  if (mode === 'game') {
+    return [
+      { label: 'Pages', icon: '☰', sheet: 'left' },
+      { label: 'Game', icon: '⚙', sheet: null },
     ]
   }
   if (mode === 'table') {

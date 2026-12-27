@@ -322,7 +322,8 @@ export const HELP_TOPICS: HelpTopic[] = [
         <p>
           The <strong>Table</strong> tab (<kbd>Alt</kbd>+<kbd>5</kbd>) is a virtual card table. Use it to see how your
           game looks and feels in play before you print prototypes. Nothing is enforced: you move everything by hand,
-          like on a real table.
+          like on a real table, unless you describe your game on the <strong>Game</strong> tab and start a game (see
+          “Letting the table run your game”).
         </p>
         <h3>Setting up</h3>
         <ul>
@@ -352,6 +353,67 @@ export const HELP_TOPICS: HelpTopic[] = [
           Undo works on the table too, so a misplaced card is one <kbd>Ctrl</kbd>+<kbd>Z</kbd> away. The table is
           saved with your project file. Cards are shown at their real size compared to the zones, so a zone sized for
           five cards really holds five printed cards.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'game',
+    title: 'Letting the table run your game',
+    section: 'Using the app',
+    body: (
+      <>
+        <p>
+          The <strong>Game</strong> tab (<kbd>Alt</kbd>+<kbd>6</kbd>) is where you teach the app how your game is
+          played, using menus instead of sentences. The <strong>Table</strong> can then deal the starting hands, run
+          the turns, pay costs and carry out card abilities. It never blocks a move: when something breaks one of your
+          rules, it shows a warning and you decide.
+        </p>
+        <h3>Setup</h3>
+        <ul>
+          <li>Click <strong>Start with a basic game</strong> to get two players, 20 Life, Mana that grows by one each
+            turn and a starting hand of five. Change any of it.</li>
+          <li><strong>Players:</strong> each one's deck and discard pile. Players can share a deck.</li>
+          <li><strong>Resources</strong> are what players have an amount of: Life, Mana, Gold…</li>
+          <li><strong>Costs and stats:</strong> pick the field that holds a card's cost and what pays for it, and the
+            fields that hold numbers like Attack or Health. A stat marked <em>Destroyed at 0</em> sends the card to the
+            discard pile when damage brings it to 0.</li>
+          <li><strong>Limits</strong> (hand size, draws and plays per turn) only cause warnings. 0 means no limit.</li>
+          <li><strong>At the start of a game</strong> is what every player does once, like “draw 5 cards”.</li>
+        </ul>
+        <h3>Turns and phases</h3>
+        <p>
+          A turn is a list of phases, like Start, Main and End. A phase's effects happen as it starts, for example
+          “untap all your cards, then draw 1 card”. The rest of the phase is yours to play by hand.
+        </p>
+        <h3>Abilities</h3>
+        <ul>
+          <li>Pick a card on the left and click <strong>+ Ability</strong>. Choose <em>when</em> it happens (when
+            played, when you use it, at the start of your turn, when destroyed) and build <em>what</em> happens from
+            effects: draw, discard, gain, lose or set a resource, deal damage, change a stat, destroy, return to hand,
+            tap, untap, untap all, shuffle.</li>
+          <li>The sentence under each ability reads back what you built.</li>
+          <li>Abilities on a <strong>keyword</strong> (from the Rules glossary) belong to every card with that keyword
+            in its text. Write “Flying” once and every flier has it.</li>
+        </ul>
+        <h3>Playing</h3>
+        <ul>
+          <li>On the Table, click <strong>▶ Start a game</strong>. Every card goes back to its deck, the decks are
+            shuffled and the hands are dealt.</li>
+          <li>The bar above the table shows whose turn it is, the phases and everyone's resources, with − and + to fix
+            any number by hand. <strong>Next</strong> moves to the next phase; after the last one the turn passes.</li>
+          <li>With more than one player, the hand tray shows the hand of the player whose turn it is. The others wait
+            and slide in on their turn.</li>
+          <li>Playing a card from your hand pays its cost and sets off its “when played” abilities. When an effect needs
+            a card, the bar asks you to click one (or a card in your hand, to discard). <strong>Skip</strong> leaves it
+            out.</li>
+          <li>Select a card on the table to see its stats and abilities on the right. <strong>Use</strong> sets off an
+            ability you use yourself.</li>
+          <li>The <strong>Log</strong> lists everything that happened. Undo works for all of it.</li>
+        </ul>
+        <p className="help-note">
+          This is a starting set of building blocks. Abilities that need anything else (searching a deck, choosing
+          between options, reacting to an opponent) you still play by hand, and the table is happy to let you.
         </p>
       </>
     ),

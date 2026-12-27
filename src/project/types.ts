@@ -1,4 +1,5 @@
 import type { Template } from '../editor/types'
+import type { GameSetup } from '../game/types'
 import type { TableState } from '../table/model'
 
 // One card made from the template. It only stores the values of the
@@ -23,6 +24,8 @@ export type Project = {
   glossary?: Keyword[]
   notes?: Note[]
   table?: TableState
+  // How the game is played, for the Game tab and the Table (game/types.ts).
+  game?: GameSetup
 }
 
 // One chapter of the rulebook, like "Setup" or "Turn structure". The text is

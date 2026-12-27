@@ -13,6 +13,7 @@ A browser app for designing trading-card-game card templates, cards, and decks.
 5. Draw your own icons, badges and frames in the **Asset designer**, and save them to the asset library.
 6. Write your game's **Rules**, keep a **keyword glossary** that links to every card using each keyword, and jot down quick **design notes** (press N) about any card, template part or rule.
 7. Try your game on a virtual **Table** before printing: build decks, draw a hand, and lay cards out in zones you draw yourself.
+8. Describe how your game is played on the **Game** tab (players, resources, turn phases, card abilities built from menus), and the Table runs setup and turns, pays costs, carries out abilities and warns you when a move breaks a rule.
 
 Change the template at any time and every card follows.
 
