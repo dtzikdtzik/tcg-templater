@@ -1,4 +1,5 @@
 import type { Template } from '../editor/types'
+import type { TableState } from '../table/model'
 
 // One card made from the template. It only stores the values of the
 // template's fields, keyed by the id of the field's element. Everything else
@@ -10,7 +11,8 @@ export type Card = {
 }
 
 // Everything you work on together: one template, the cards made from it,
-// and the game's rulebook, keyword glossary and design notes.
+// the game's rulebook, keyword glossary and design notes, and the Table tab's
+// layout (zones, decks and where every card lies).
 //
 // The last three are optional ("?") because files saved before they
 // existed don't have them. Code that reads them writes `project.rules ?? []`.
@@ -20,6 +22,7 @@ export type Project = {
   rules?: RuleSection[]
   glossary?: Keyword[]
   notes?: Note[]
+  table?: TableState
 }
 
 // One chapter of the rulebook, like "Setup" or "Turn structure". The text is

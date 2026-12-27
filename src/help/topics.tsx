@@ -314,6 +314,49 @@ export const HELP_TOPICS: HelpTopic[] = [
     ),
   },
   {
+    id: 'table',
+    title: 'Trying your game on a table',
+    section: 'Using the app',
+    body: (
+      <>
+        <p>
+          The <strong>Table</strong> tab (<kbd>Alt</kbd>+<kbd>5</kbd>) is a virtual card table. Use it to see how your
+          game looks and feels in play before you print prototypes. Nothing is enforced: you move everything by hand,
+          like on a real table.
+        </p>
+        <h3>Setting up</h3>
+        <ul>
+          <li>Click <strong>Set up the table</strong> the first time. You get one deck with one copy of each card, a
+            discard pile and a play area.</li>
+          <li><strong>Decks:</strong> click a deck's name on the left, then set how many copies of each card it holds
+            on the right. Click <strong>Reset deck</strong> to use the new list. <strong>+ Pile</strong> makes an
+            empty face-up pile, for discards, exile and the like.</li>
+          <li><strong>Zones</strong> are named, coloured areas such as "Hand", "Battlefield" or "Graveyard". Drag a
+            zone's name tab to move it, and its corner to resize it.</li>
+          <li>Drag a deck's name tag to move the deck.</li>
+        </ul>
+        <h3>Playing</h3>
+        <ul>
+          <li>Click a deck (or press <kbd>D</kbd>) to draw into your hand along the bottom. Press <kbd>S</kbd> to
+            shuffle.</li>
+          <li>Drag cards anywhere: from a deck onto the table, from your hand to the table, onto a pile, or back into
+            your hand.</li>
+          <li>Double-click a card (or press <kbd>F</kbd>) to flip it. Press <kbd>T</kbd> to tap it (turn it sideways)
+            and <kbd>H</kbd> to take it back into your hand. Double-click a card in your hand to play it.</li>
+          <li>Point at any card to see it up close on the right.</li>
+          <li>Drag the empty table to look around, and scroll (or use − and +) to zoom. <strong>Fit</strong> shows
+            everything.</li>
+          <li><strong>Reset table</strong> puts every card back in its deck and shuffles.</li>
+        </ul>
+        <p className="help-note">
+          Undo works on the table too, so a misplaced card is one <kbd>Ctrl</kbd>+<kbd>Z</kbd> away. The table is
+          saved with your project file. Cards are shown at their real size compared to the zones, so a zone sized for
+          five cards really holds five printed cards.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'files',
     title: 'Saving, opening and importing',
     section: 'Using the app',
