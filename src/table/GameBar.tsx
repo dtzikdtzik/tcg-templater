@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { botFor, playBotTurn } from '../game/bots'
 import { describeEffect } from '../game/describe'
 import {
   changeResource, dismissWarnings, endTurn, type GameContext, nextPhase, phaseName, playerName, skipChoice, startGame,
@@ -17,6 +19,38 @@ type Props = {
 export function GameBar({ ctx, table, changeTable }: Props) {
   const play = table.play
   const { game } = ctx
+  const bot = play ? botFor(ctx, play.active) : undefined
+  const [autoBots, setAutoBots] = useState(true)
+
+  // When the turn passes to a bot, it plays on its own after a moment. Only
+  // when the turn moves *forward*: after an Undo back into a bot's turn, the
+  // bot waits for its button, so Undo can still take back your own moves.
+  // (This is React's "adjust state while rendering" pattern: compare with the
+  // turn we saw last time.)
+  const turn = play?.turn ?? 0
+  const [seenTurn, setSeenTurn] = useState(turn)
+  const [autoTurn, setAutoTurn] = useState<number | null>(null)
+  if (turn !== seenTurn) {
+    setSeenTurn(turn)
+    setAutoTurn(turn > seenTurn ? turn : null)
+  }
+  // The timer below must use the newest ctx and changeTable, without
+  // restarting every time the table re-renders.
+  const latest = useRef({ ctx, changeTable })
+  useEffect(() => { latest.current = { ctx, changeTable } })
+  const due = autoBots && !!bot && autoTurn === turn
+  useEffect(() => {
+    if (!due) return
+    const timer = setTimeout(() => {
+      setAutoTurn(null)
+      const { ctx, changeTable } = latest.current
+      changeTable((t) => {
+        const robot = t.play && t.play.turn === turn ? botFor(ctx, t.play.active) : undefined
+        return robot ? playBotTurn(ctx, t, robot) : t
+      })
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [due, turn])
 
   if (!play) {
     return (
@@ -57,6 +91,19 @@ export function GameBar({ ctx, table, changeTable }: Props) {
           </button>
         </span>
       </div>
+
+      {bot && (
+        <div className="game-bar-row game-bot">
+          <span>🤖 {playerName(ctx, play.active)} is played by the <strong>{bot.name}</strong> bot.</span>
+          <button type="button" className="primary" onClick={() => changeTable((t) => playBotTurn(ctx, t, bot))}
+            title="The bot plays the rest of this turn (one Undo takes it all back)">
+            Play its turn
+          </button>
+          <label className="game-bot-auto" title="Bots start their turn on their own">
+            <input type="checkbox" checked={autoBots} onChange={(e) => setAutoBots(e.target.checked)} /> Plays on its own
+          </label>
+        </div>
+      )}
 
       {game.resources.length > 0 && (
         <div className="game-bar-row game-players">
