@@ -4,9 +4,10 @@ import type { Asset } from '../library/types'
 import { cardTitle } from '../project/cards'
 import type { Project } from '../project/types'
 import { describeAbility } from '../game/describe'
+import { botFor } from '../game/bots'
 import {
-  abilitiesOf, activate, choose, costOf, drewByHand, type GameContext, playedFromHand, playerName, resourceName,
-  statValue, waitingFor,
+  abilitiesOf, activate, attackCard, attackPlayer, cantAttack, choose, costOf, drewByHand, type GameContext, isFighter,
+  hasNumber, isOver, playedFromHand, playerName, resourceName, statValue, waitingFor,
 } from '../game/engine'
 import { useShortcuts, withKeys } from '../shortcuts'
 import { GameBar } from './GameBar'
@@ -436,7 +437,9 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
   if (ctx && table.play) {
     for (const piece of table.pieces) {
       if (piece.faceDown) continue
-      const stats = ctx.game.stats.map((s) => statValue(ctx, piece, s.id))
+      // Only stats printed on the card (a spell or relic with empty boxes shows none).
+      const printed = ctx.game.stats.filter((s) => hasNumber(ctx, piece.cardId, s.fieldId))
+      const stats = printed.length > 0 ? ctx.game.stats.map((s) => statValue(ctx, piece, s.id)) : []
       const owner = ctx.game.players.length > 1 && piece.owner !== undefined ? `P${piece.owner + 1}` : ''
       const text = [owner, stats.join('/')].filter(Boolean).join(' · ')
       const changed = Object.values({ ...piece.mods, ...piece.temp }).some((n) => n !== 0)
@@ -446,6 +449,8 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
   const previewId = hovered ?? (selectedPiece ?? selectedHand)?.cardId ?? null
   const preview = previewId ? pictures.get(previewId) : undefined
   const backLabel = template.name || 'TCG'
+  // While a bot has the turn, its hand is in the tray: show only card backs.
+  const botHand = !!(ctx && table?.play && !isOver(table) && botFor(ctx, table.play.active))
 
   return (
     <>
@@ -528,7 +533,12 @@ export function TableView({ project, onChange, assetsById, onEditCard }: Props) 
             <span className="hand-owner">{playerName(ctx, table.play.active)}</span>
           )}
           {table.hand.length === 0 && <span className="hint">Your hand is empty. Click a deck to draw.</span>}
-          {table.hand.map((copy, i) => {
+          {botHand && <span className="hint">A bot's hand stays hidden.</span>}
+          {botHand && table.hand.map((copy) => (
+            <div key={copy.id} className="hand-card face-down" style={{ aspectRatio: `${card.width} / ${card.height}` }}
+              aria-label="A hidden card" />
+          ))}
+          {!botHand && table.hand.map((copy, i) => {
             const picture = pictures.get(copy.cardId)
             const beingDragged = dragging?.source.kind === 'hand' && dragging.source.id === copy.id
             return (
@@ -763,6 +773,21 @@ function CardGameInfo({ ctx, table, cardId, piece, changeTable }: {
             </li>
           ))}
         </ul>
+      )}
+      {piece && running && game.combat && isFighter(ctx, piece) && (
+        <div className="card-attack">
+          <div className="table-actions">
+            <button type="button" onClick={() => changeTable((t) => attackPlayer(ctx, t, piece.id))}
+              title="It taps and the opponent loses its attack in Life">
+              ⚔ Attack {playerName(ctx, ((piece.owner ?? table.play!.active) + 1) % Math.max(1, game.players.length))}
+            </button>
+            <button type="button" onClick={() => changeTable((t) => attackCard(ctx, t, piece.id))}
+              title="It taps; then click one of the opponent's cards. Both deal their attack to each other">
+              ⚔ Attack a card…
+            </button>
+          </div>
+          {cantAttack(ctx, table, piece) && <p className="hint">Not allowed now: {cantAttack(ctx, table, piece)}.</p>}
+        </div>
       )}
       {piece && (piece.mods || piece.temp) && (
         <button type="button" className="link-button"
