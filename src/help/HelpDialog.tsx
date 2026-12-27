@@ -14,7 +14,13 @@ const TOPIC_KEY = 'tcg-templater:help-topic'
 export function HelpDialog({ onClose, onShowShortcuts }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const pageRef = useRef<HTMLElement>(null)
-  const [topicId, setTopicId] = useState(() => localStorage.getItem(TOPIC_KEY) ?? HELP_TOPICS[0].id)
+  const [topicId, setTopicId] = useState(() => {
+    try {
+      return localStorage.getItem(TOPIC_KEY) ?? HELP_TOPICS[0].id
+    } catch {
+      return HELP_TOPICS[0].id
+    }
+  })
   const index = Math.max(0, HELP_TOPICS.findIndex((t) => t.id === topicId))
   const topic = HELP_TOPICS[index]
 
@@ -24,7 +30,11 @@ export function HelpDialog({ onClose, onShowShortcuts }: Props) {
 
   function open(id: string) {
     setTopicId(id)
-    localStorage.setItem(TOPIC_KEY, id)
+    try {
+      localStorage.setItem(TOPIC_KEY, id)
+    } catch {
+      // Storage full or blocked: the page still opens, it just isn't remembered.
+    }
     pageRef.current?.scrollTo(0, 0)
   }
 

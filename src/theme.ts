@@ -12,8 +12,13 @@ export type ThemeId = (typeof THEMES)[number]['id']
 const STORAGE_KEY = 'tcg-templater:theme'
 
 function savedTheme(): ThemeId {
-  const saved = localStorage.getItem(STORAGE_KEY)
-  return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'gallery'
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return THEMES.some((t) => t.id === saved) ? (saved as ThemeId) : 'gallery'
+  } catch {
+    // Storage blocked (some private-browsing modes): use the default look.
+    return 'gallery'
+  }
 }
 
 // The chosen theme, remembered in this browser (it's a preference, not part
@@ -24,7 +29,11 @@ export function useTheme() {
   // doesn't flash up as Gallery first.
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem(STORAGE_KEY, theme)
+    try {
+      localStorage.setItem(STORAGE_KEY, theme)
+    } catch {
+      // Storage full or blocked: the theme still switches, it just isn't remembered.
+    }
   }, [theme])
   return [theme, setTheme] as const
 }
