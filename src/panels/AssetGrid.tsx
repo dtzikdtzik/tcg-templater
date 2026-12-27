@@ -1,4 +1,5 @@
 import { groupAssets } from '../library/builtins'
+import { licenseOf } from '../library/licenses'
 import type { Asset } from '../library/types'
 import type { Collapsed } from './useCollapsed'
 
@@ -13,13 +14,15 @@ type Props = {
   onEditDesign?: (asset: Asset) => void
   // When given, uploads show a short code (#) button, for writing them into text.
   onSetCode?: (asset: Asset) => void
+  // When given, uploads show a © button for who made it and its licence.
+  onCredit?: (asset: Asset) => void
 }
 
 // The MIME type we use to say "this drag is carrying an asset id".
 export const ASSET_DRAG_TYPE = 'application/x-tcg-asset'
 
 // A grid of picture thumbnails. Tiles can be clicked, or dragged onto the card.
-export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEditDesign, onSetCode }: Props) {
+export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEditDesign, onSetCode, onCredit }: Props) {
   const editable = (asset: Asset) => !asset.builtIn && onDelete && onRename
   return (
     <ul className="asset-grid">
@@ -44,6 +47,10 @@ export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEd
               {onSetCode && (
                 <button type="button" title="Short code for text, like {R}" onClick={() => onSetCode(asset)}>#</button>
               )}
+              {onCredit && (
+                <button type="button" title={creditTitle(asset)}
+                  className={asset.credit?.license ? undefined : 'needs-credit'} onClick={() => onCredit(asset)}>©</button>
+              )}
               <button type="button" title="Rename" onClick={() => onRename!(asset)}>✎</button>
               <button type="button" title="Delete" className="danger" onClick={() => onDelete!(asset)}>✕</button>
             </span>
@@ -52,6 +59,11 @@ export function AssetGrid({ assets, selectedId, onPick, onDelete, onRename, onEd
       ))}
     </ul>
   )
+}
+
+function creditTitle(asset: Asset) {
+  const license = asset.credit?.license
+  return license ? `Credit and licence (${licenseOf(license).label})` : 'Credit and licence: not filled in yet'
 }
 
 // A heading that folds its contents away when clicked, with a ▸/▾ marker

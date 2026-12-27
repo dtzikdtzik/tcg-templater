@@ -17,7 +17,7 @@ import { useDesigns } from './designer/useDesigns'
 import { AssetsContext } from './library/AssetsContext'
 import { BUILT_IN_ASSETS } from './library/builtins'
 import { IMAGE_TYPES, isImageFile, loadLibrary, measureImage, readAssetFile, saveLibrary } from './library/storage'
-import type { Asset } from './library/types'
+import type { Asset, AssetCredit } from './library/types'
 import { ASSET_DRAG_TYPE } from './panels/AssetGrid'
 import { AssetsPanel } from './panels/AssetsPanel'
 import { FieldsPanel } from './panels/FieldsPanel'
@@ -27,6 +27,9 @@ import { ImportDialog } from './panels/ImportDialog'
 import { NewProjectDialog } from './panels/NewProjectDialog'
 import { ShortcutsDialog } from './panels/ShortcutsDialog'
 import { HelpDialog } from './help/HelpDialog'
+import { CreditDialog } from './panels/CreditDialog'
+import { CreditsDialog } from './panels/CreditsDialog'
+import { usedAssetIds } from './project/usedAssets'
 import { Toolbar } from './panels/Toolbar'
 import { CardStrip } from './panels/CardStrip'
 import { ThemePicker } from './panels/ThemePicker'
@@ -37,7 +40,7 @@ import type { SampleProject } from './project/samples'
 import { applyCard } from './project/cards'
 import type { Card, Keyword, Note, NoteTarget, Project } from './project/types'
 import { CardInfo } from './rules/CardInfo'
-import { allTags, targetLabel } from './rules/model'
+import { allTags, newId, targetLabel } from './rules/model'
 import { QuickNoteDialog } from './rules/QuickNoteDialog'
 import { type RulesPage, RulesView } from './rules/RulesView'
 import { isTyping, type Shortcut, useShortcuts, withKeys } from './shortcuts'
@@ -234,6 +237,35 @@ function App() {
     if (answer === null) return
     const code = answer.replace(/[{}\s]/g, '')
     setUploads((current) => current.map((a) => (a.id === asset.id ? { ...a, code: code || undefined } : a)))
+  }
+
+  // ----- Credits -----
+  // The picture whose © details are open, and whether the Credits list is.
+  const [creditAsset, setCreditAsset] = useState<Asset | null>(null)
+  const [showCredits, setShowCredits] = useState(false)
+
+  function setAssetCredit(asset: Asset, credit: AssetCredit | undefined) {
+    if (asset.builtIn) return
+    setUploads((current) => current.map((a) => (a.id === asset.id ? { ...a, credit } : a)))
+  }
+
+  // Writes the credits into a "Credits" chapter of the rulebook (making it if
+  // needed) and opens it there.
+  function putCreditsInRulebook(list: string) {
+    const text = 'Pictures used in this game:\n\n' + list
+    const existing = (history.present.rules ?? []).find((r) => r.title.trim().toLowerCase() === 'credits')
+    const id = existing?.id ?? newId('rule')
+    changeProject((p) => {
+      const rules = p.rules ?? []
+      return {
+        ...p,
+        rules: existing
+          ? rules.map((r) => (r.id === id ? { ...r, text } : r))
+          : [...rules, { id, title: 'Credits', text }],
+      }
+    })
+    setRulesPage({ kind: 'section', id })
+    setMode('rules')
   }
 
   function deleteAsset(asset: Asset) {
@@ -538,6 +570,8 @@ function App() {
                 title="Bring in cards made with Card Conjurer">Import…</button>
               <button type="button" onClick={() => downloadProject(history.present, assetsById)}
                 title={withKeys('Save as file', 'Mod+S')}>Save as file</button>
+              <button type="button" onClick={() => setShowCredits(true)}
+                title="Who made the pictures you use, and their licences">Credits…</button>
               <ThemePicker theme={theme} onChange={setTheme} className="in-menu" />
             </div>
           )}
@@ -567,6 +601,23 @@ function App() {
             tags={allTags(history.present.notes ?? [])}
             onSave={addNote}
             onClose={() => setNoteDialog(null)}
+          />
+        )}
+        {showCredits && (
+          <CreditsDialog
+            used={[...usedAssetIds(history.present, assetsById)].flatMap((id) => assetsById.get(id) ?? [])}
+            library={allAssets}
+            onEdit={setCreditAsset}
+            onAddToRulebook={putCreditsInRulebook}
+            onClose={() => setShowCredits(false)}
+          />
+        )}
+        {creditAsset && (
+          <CreditDialog
+            // Show the latest version, in case it changed while open.
+            asset={assetsById.get(creditAsset.id) ?? creditAsset}
+            onSave={(credit) => setAssetCredit(creditAsset, credit)}
+            onClose={() => setCreditAsset(null)}
           />
         )}
         {showImport && <ImportDialog library={uploads} onImport={finishImport} onClose={() => setShowImport(false)} />}
@@ -667,6 +718,8 @@ function App() {
                   onDelete={deleteAsset}
                   onEditDesign={editDesign}
                   onSetCode={setAssetCode}
+                  onCredit={setCreditAsset}
+                  onShowCredits={() => setShowCredits(true)}
                 />
               )}
               {leftTab === 'fields' && (

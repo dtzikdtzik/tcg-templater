@@ -225,6 +225,8 @@ export function AssetDesigner(props: Props) {
         src: canvas.toDataURL('image/png'),
         builtIn: false,
         designId: design.id,
+        // Drawn by you, unless you said otherwise in its credit.
+        credit: previous?.credit ?? { license: 'own' },
       })
       designs.change((all) => all.map((d) => (d.id === design.id ? { ...d, unsaved: false } : d)))
     } finally {

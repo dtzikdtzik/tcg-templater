@@ -196,6 +196,50 @@ export const HELP_TOPICS: HelpTopic[] = [
     ),
   },
   {
+    id: 'credits',
+    title: 'Credits and licences for your pictures',
+    section: 'Using the app',
+    body: (
+      <>
+        <p>
+          Every picture you didn't make yourself comes with a licence: the creator's rules for using it. The app
+          can remember who made each picture, where you found it and its licence, and build the credits list
+          for your rulebook from that.
+        </p>
+        <ol>
+          <li>In <strong>Design › Assets</strong>, hover one of your pictures and click <strong>©</strong>. A
+            dashed © means nothing is filled in yet.</li>
+          <li>Fill in <strong>Made by</strong>, the <strong>link</strong> of the page you downloaded it from, and
+            the <strong>licence</strong>. For Creative Commons licences, also pick the version (it's on the source
+            page; Game-icons.net and Noun Project use 3.0). Under the licence you'll see what it asks of you, with a
+            link to the official text.</li>
+          <li>Open the list with <strong>Credits…</strong> in the top bar (in the ☰ menu on phones), or the
+            <strong> ©</strong> button next to Upload….</li>
+        </ol>
+        <p>
+          The list shows the pictures <em>used in this project</em> (on the template, on cards, or as icons in text
+          and rules), or your <em>whole library</em>. It sorts them into three groups:
+        </p>
+        <ul>
+          <li><strong>⚠ Check before you sell or share:</strong> licences that forbid selling (NC), bought
+            licences, permissions, and pictures whose licence isn't known yet.</li>
+          <li><strong>Must be credited:</strong> CC BY and friends.</li>
+          <li><strong>No credit needed:</strong> CC0, fonts under the Open Font License, and so on.</li>
+        </ul>
+        <p>
+          <strong>Copy</strong> gives you the credit lines as text. <strong>Put in rulebook</strong> writes them
+          into a <em>Credits</em> chapter in the Rules tab, and updates that chapter if you run it again.
+        </p>
+        <p className="help-note">
+          Built-in samples were made for this app and count as your own. Pictures from a Card Conjurer import are
+          marked "not known yet", because most of them copy Magic: The Gathering's frames and symbols. Pictures
+          you draw in the asset designer start as your own work. The credit travels with the picture when you
+          save a project file.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'designer',
     title: 'Drawing your own icons and frames',
     section: 'Using the app',
@@ -579,6 +623,94 @@ export const HELP_TOPICS: HelpTopic[] = [
           <li>Josef Albers, <em>Interaction of Color</em>. The classic book on why the same colour looks different
             next to different neighbours.</li>
         </ul>
+      </>
+    ),
+  },
+  {
+    id: 'licenses',
+    title: 'Finding assets, and what licences mean',
+    section: 'Design advice',
+    body: (
+      <>
+        <p>
+          You don't have to draw every icon and frame yourself. Plenty of good art is free to use, as long as you
+          follow its licence. If you might sell your game one day, stick to <strong>CC0</strong> and
+          <strong> CC BY</strong> pictures from the start, so you never have to replace art later. Whenever you
+          download something, note the link, the creator and the licence (the <strong>©</strong> button on a
+          picture is for that).
+        </p>
+        <h3>Good places to look</h3>
+        <ul className="help-refs">
+          <li><Ref href="https://game-icons.net/">Game-icons.net</Ref>: about 4,000 game icons in one matching
+            style, from swords to potions. CC BY 3.0, so credit the artist; the{' '}
+            <Ref href="https://game-icons.net/about.html">About page</Ref> lists every artist and suggests a credit
+            line. The best first stop for card icons.</li>
+          <li><Ref href="https://kenney.nl/assets">Kenney</Ref>: hundreds of packs, including{' '}
+            <Ref href="https://kenney.nl/assets/board-game-icons">board game icons</Ref>. All CC0, so no credit
+            is needed (<Ref href="https://kenney.nl/support">licence details</Ref>).</li>
+          <li><Ref href="https://thenounproject.com/">Noun Project</Ref>: millions of simple icons from many
+            creators. Free downloads are CC BY 3.0 and must be credited as "<em>Icon name</em> by <em>creator</em>{' '}
+            from Noun Project" (<Ref href="https://help.thenounproject.com/hc/en-us/articles/200509948-Medium-Specific-Credit-Requirements-Examples">their
+            credit guide</Ref>). Some icons are public domain, and a{' '}
+            <Ref href="https://thenounproject.com/pricing/">paid plan</Ref> lets you skip the credit. Styles vary by
+            creator, so pick a set by one person for a consistent look.</li>
+          <li><Ref href="https://opengameart.org/">OpenGameArt</Ref>: a big mix of art made for games. Every item
+            has its own licence, shown on its page; see their{' '}
+            <Ref href="https://opengameart.org/content/faq">FAQ</Ref>.</li>
+          <li><Ref href="https://itch.io/game-assets/tag-card-game">itch.io card game assets</Ref>: the most card
+            frames and templates, often free or a few dollars. Terms are set by each creator and are sometimes
+            missing: if a page states no licence, ask the creator before you use it.</li>
+          <li><Ref href="https://openverse.org/">Openverse</Ref>: a search engine for openly licensed pictures from
+            many sites, with a filter for licences that allow commercial use.</li>
+          <li><Ref href="https://fonts.google.com/">Google Fonts</Ref>: most of its fonts use the{' '}
+            <Ref href="https://openfontlicense.org/how-to-use-ofl-fonts/">SIL Open Font License</Ref>, which allows
+            printed products you sell; you just can't sell the font file by itself. Each font's page shows its
+            licence, so check it there.</li>
+        </ul>
+        <h3>What the licences mean</h3>
+        <p>
+          Most free art uses <Ref href="https://creativecommons.org/share-your-work/cclicenses/">Creative Commons
+          licences</Ref>. Their names are built from a few parts:
+        </p>
+        <ul>
+          <li><Ref href="https://creativecommons.org/publicdomain/zero/1.0/"><strong>CC0</strong></Ref>: the
+            creator gave up all rights. Do anything, no credit needed.</li>
+          <li><Ref href="https://creativecommons.org/licenses/by/4.0/"><strong>BY</strong></Ref> (attribution):
+            you may use it for anything, even in a game you sell, but you must credit the creator, link the licence
+            and say if you changed it. A credits page in the rulebook is the usual way.</li>
+          <li><Ref href="https://creativecommons.org/licenses/by-sa/4.0/"><strong>SA</strong></Ref> (share alike):
+            you may sell it too, but art you <em>adapt</em> from it must be shared under the same licence, so
+            others can reuse your version.</li>
+          <li><Ref href="https://creativecommons.org/licenses/by-nd/4.0/"><strong>ND</strong></Ref> (no
+            derivatives): you may not share altered versions. A poor fit for templates you recolour or crop.</li>
+          <li><Ref href="https://creativecommons.org/licenses/by-nc/4.0/"><strong>NC</strong></Ref>
+            (non-commercial): never in anything you sell. Fine for a private prototype, but you'd have to replace it
+            later.</li>
+          <li><strong>No licence stated:</strong> by default the creator keeps all rights, so assume you can't use
+            it until they say yes.</li>
+        </ul>
+        <p>
+          The parts combine, as in <em>CC BY-NC-SA</em>. Licences also come in versions (4.0 is current; many art
+          sites still use 3.0). Creative Commons' own{' '}
+          <Ref href="https://wiki.creativecommons.org/wiki/Recommended_practices_for_attribution">guide to
+          crediting</Ref> recommends the "TASL" order: <strong>T</strong>itle, <strong>A</strong>uthor,{' '}
+          <strong>S</strong>ource, <strong>L</strong>icence. The app's Credits list writes them that way.
+        </p>
+        <h3>Two traps</h3>
+        <ul>
+          <li><strong>"Royalty-free" doesn't mean free or unrestricted.</strong> It means you pay once (or nothing)
+            instead of per copy. Read the terms for limits on printed products for sale, print runs or
+            "merchandise", and keep your receipt.</li>
+          <li><strong>Other games' symbols and logos aren't free art.</strong> Magic: The Gathering's mana symbols,
+            frames and logos belong to Wizards of the Coast. Their{' '}
+            <Ref href="https://company.wizards.com/en/legal/fancontentpolicy">Fan Content Policy</Ref> allows free
+            fan projects only, so keep anything from Card Conjurer imports out of a game you share widely or
+            sell.</li>
+        </ul>
+        <p className="help-note">
+          This page is a summary to help you choose, not legal advice. Before you actually sell a game, a short
+          check with someone who knows copyright law in your country is worthwhile.
+        </p>
       </>
     ),
   },
