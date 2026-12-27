@@ -664,7 +664,7 @@ export const HELP_TOPICS: HelpTopic[] = [
           follow its licence. If you might sell your game one day, stick to <strong>CC0</strong> and
           <strong> CC BY</strong> pictures from the start, so you never have to replace art later. Whenever you
           download something, note the link, the creator and the licence (the <strong>©</strong> button on a
-          picture is for that).
+          picture is for that). For old art whose copyright has run out, see <em>Art from the public domain</em>.
         </p>
         <h3>Good places to look</h3>
         <ul className="help-refs">
@@ -737,6 +737,93 @@ export const HELP_TOPICS: HelpTopic[] = [
         <p className="help-note">
           This page is a summary to help you choose, not legal advice. Before you actually sell a game, a short
           check with someone who knows copyright law in your country is worthwhile.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'public-domain',
+    title: 'Art from the public domain',
+    section: 'Design advice',
+    body: (
+      <>
+        <p>
+          Copyright doesn't last forever. Once it runs out, a work is in the <strong>public domain</strong>: anyone may
+          use, change and sell it, without asking or paying. Old paintings, engravings and book illustrations can give
+          a game a whole art style for free, with no AI and no drawing of your own.
+        </p>
+        <h3>When is it old enough?</h3>
+        <ul>
+          <li><strong>USA:</strong> anything <em>published</em> more than 95 years ago is free. The cutoff moves
+            forward a year every 1 January. Cornell's{' '}
+            <Ref href="https://guides.library.cornell.edu/copyright/publicdomain">public domain chart</Ref> shows the
+            current year and the rules for later works.</li>
+          <li><strong>UK and EU:</strong> usually{' '}
+            <Ref href="https://www.gov.uk/copyright/how-long-copyright-lasts">70 years after the artist died</Ref>.
+            If you sell in both places, the art has to pass both tests.</li>
+          <li><strong>Faithful photos of old art:</strong> in the EU, a plain photo or scan of a public domain
+            painting or print is public domain too, under{' '}
+            <Ref href="https://eur-lex.europa.eu/eli/dir/2019/790/oj">Article 14 of the 2019 copyright
+            directive</Ref>. Museums may still set terms for their own files, so read them.</li>
+          <li><strong>Old photographs need more care.</strong> In the US, a photo that was never published is
+            protected for 70 years after the photographer's death, however old it is. And recognisable people,
+            brands or logos in a picture can bring other rights with them, such as privacy and publicity rights.
+            Paintings, prints and drawings are the simpler choice.</li>
+        </ul>
+        <h3>Where to look</h3>
+        <ul className="help-refs">
+          <li><Ref href="https://www.flickr.com/people/biodivlibrary/">Biodiversity Heritage Library on
+            Flickr</Ref>: over 300,000 natural history illustrations of animals, plants and fungi, mostly from old
+            books. Most are public domain, but a few books are only allowed for non-commercial use, so{' '}
+            <Ref href="https://about.biodiversitylibrary.org/?p=2882">check each item</Ref>.</li>
+          <li><Ref href="https://www.metmuseum.org/hubs/open-access">The Met</Ref>: hundreds of thousands of images of public
+            domain works (paintings, armour, prints, objects) under{' '}
+            <Ref href="https://www.metmuseum.org/policies/image-resources">CC0</Ref>. Look for the Open Access icon
+            under each image.</li>
+          <li><Ref href="https://www.rijksmuseum.nl/en">Rijksmuseum</Ref>: Dutch paintings and prints, including
+            many Dürer woodcuts. Most images may be used{' '}
+            <Ref href="https://data.rijksmuseum.nl/policy">even commercially</Ref>; the few that may not say so on
+            their page.</li>
+          <li><Ref href="https://www.si.edu/openaccess">Smithsonian Open Access</Ref>: millions of CC0 images, from
+            fossils and rockets to portraits.</li>
+          <li><Ref href="https://www.loc.gov/free-to-use/">Library of Congress, Free to Use and Reuse</Ref>: themed
+            sets of historical photos, posters and prints that the library has checked for rights. Their notes
+            still mention privacy and publicity rights for photos of people.</li>
+          <li><Ref href="https://www.oldbookillustrations.com/">Old Book Illustrations</Ref>: engravings from old
+            books, with a large Gustave Doré collection. The site{' '}
+            <Ref href="https://www.oldbookillustrations.com/terms-of-use/">doesn't guarantee</Ref> each picture's
+            status, so check the artist's dates yourself.</li>
+          <li><Ref href="https://publicdomainreview.org/">The Public Domain Review</Ref>: curated essays and
+            collections, best for browsing ideas. It links to where each image came from.</li>
+        </ul>
+        <h3>Making it a coherent game</h3>
+        <ul>
+          <li><strong>Pick one source and let the theme follow.</strong> One illustrator, one old book or one era
+            gives you a matching look on every card. A natural history book, for example, comes with creatures,
+            plants and habitats ready to become card types.</li>
+          <li><strong>Make it yours.</strong> Anyone can use the same pictures, so your frames, crops and colours
+            are what set your game apart. One colour treatment, such as a tint or duotone on every picture, also
+            ties images from different sources together.</li>
+          <li>There's precedent: the RPG <em>MÖRK BORG</em> uses Francis Danby's 1840 painting{' '}
+            <em>The Deluge</em> (<Ref href="https://www.skeletoncodemachine.com/p/public-domain-art-resources">more
+            examples and sources</Ref>).</li>
+          <li><strong>Want modern art instead?</strong> Some artists sell{' '}
+            <Ref href="https://itch.io/game-assets/tag-stock-art">stock art packs</Ref> in one consistent style for
+            a few dollars. Check that the licence covers printed products for sale, and that the pack says it isn't
+            AI-made.</li>
+        </ul>
+        <h3>Watch out for</h3>
+        <ul>
+          <li><strong>Check every image, not just the site.</strong> Museums hold modern works too. The{' '}
+            <Ref href="https://www.tate.org.uk/about-us/policies-and-procedures/creative-commons-licences-tate">Tate's
+            images</Ref>, for example, are CC BY-NC-ND, which rules out a game you sell, even for old paintings.</li>
+          <li><strong>Note where it came from.</strong> In the <strong>©</strong> dialog, pick CC0 (public domain)
+            and put the artist, the year and the link in the note. If anyone asks later, you can show why it's
+            free.</li>
+        </ul>
+        <p className="help-note">
+          As with licences, this is a summary to help you choose, not legal advice. Rules differ by country, so check
+          before you sell.
         </p>
       </>
     ),
