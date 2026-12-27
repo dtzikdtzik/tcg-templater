@@ -12,7 +12,7 @@ type Props = {
 }
 
 // Effects that work on one card on the table.
-const CARD_KINDS: EffectKind[] = ['damage', 'buff', 'destroy', 'bounce', 'tap', 'untap']
+const CARD_KINDS: EffectKind[] = ['damage', 'buff', 'destroy', 'bounce', 'tap', 'untap', 'fight']
 const OTHER_KINDS: EffectKind[] = ['draw', 'discard', 'gain', 'lose', 'set', 'untapAll', 'shuffle']
 
 // A list of effects, built from menus: "Draw cards · 2 · you". Each row is
@@ -37,7 +37,8 @@ export function EffectsEditor({ effects, onChange, game, cardEffects }: Props) {
             <select value={effect.kind} aria-label="What happens"
               onChange={(e) => set(i, defaultEffect(e.target.value as EffectKind, game))}>
               {kinds.map((k) => (
-                <option key={k} value={k} disabled={(k === 'damage' || k === 'buff') && game.stats.length === 0}>
+                <option key={k} value={k} disabled={((k === 'damage' || k === 'buff') && game.stats.length === 0)
+                  || (k === 'fight' && (!game.combat || cardEffects !== 'all'))}>
                   {EFFECT_LABELS[k]}
                 </option>
               ))}
@@ -99,9 +100,23 @@ function EffectSettings({ effect, game, onChange, allowSelf }: {
       return <>{number(effect.count, (count) => onChange({ ...effect, count }), 'How many', 1)} {who(effect.who, (w) => onChange({ ...effect, who: w }))}</>
     case 'discard':
       return number(effect.count, (count) => onChange({ ...effect, count }), 'How many', 1)
+    case 'set':
+      return (
+        <>
+          {resource(effect.resource, (r) => onChange({ ...effect, resource: r }))}
+          {who(effect.who, (w) => onChange({ ...effect, who: w }))}
+          <span className="hint">to</span>
+          <select value={effect.from ?? ''} aria-label="Set to"
+            title="A fixed number, or the amount of another of the player's resources"
+            onChange={(e) => onChange({ ...effect, from: e.target.value || undefined })}>
+            <option value="">a number</option>
+            {game.resources.filter((r) => r.id !== effect.resource).map((r) => <option key={r.id} value={r.id}>their {r.name}</option>)}
+          </select>
+          {effect.from === undefined && number(effect.amount, (amount) => onChange({ ...effect, amount }), 'Amount')}
+        </>
+      )
     case 'gain':
     case 'lose':
-    case 'set':
       return (
         <>
           {number(effect.amount, (amount) => onChange({ ...effect, amount }), 'Amount')}
@@ -138,6 +153,8 @@ function EffectSettings({ effect, game, onChange, allowSelf }: {
     case 'tap':
     case 'untap':
       return target(effect.target, (t) => onChange({ ...effect, target: t }))
+    case 'fight':
+      return <span className="hint">with a card you choose (needs Combat on the Setup page)</span>
     case 'untapAll':
     case 'shuffle':
       return null

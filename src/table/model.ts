@@ -40,6 +40,8 @@ export type TablePiece = CardCopy & {
   owner?: number
   mods?: Record<string, number>
   temp?: Record<string, number>
+  // The turn it was played on, so it can't attack straight away.
+  playedOn?: number
 }
 
 // A deck: a list of which cards go in it and how many of each, plus the pile
@@ -190,7 +192,7 @@ function take(table: TableState, from: CardSource): { copy: CardCopy; piece?: Ta
   if (from.kind === 'piece') {
     const piece = table.pieces.find((p) => p.id === from.id)
     if (!piece) return null
-    const { x: _x, y: _y, faceDown: _f, tapped: _t, owner: _o, mods: _m, temp: _e, ...copy } = piece
+    const { x: _x, y: _y, faceDown: _f, tapped: _t, owner: _o, mods: _m, temp: _e, playedOn: _p, ...copy } = piece
     return { copy, piece, rest: { ...table, pieces: table.pieces.filter((p) => p !== piece) } }
   }
   if (from.kind === 'hand') {

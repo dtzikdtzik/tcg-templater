@@ -2193,6 +2193,20 @@ ol.rules-toc button::before {
   font-family: var(--font-display);
 }
 
+.hand-card.face-down {
+  background: repeating-linear-gradient(45deg, #2a2540 0 6px, #332d4d 6px 12px);
+  border: 2px solid #c9a85a;
+  cursor: default;
+}
+
+.game-bar-row.game-over {
+  font-size: 1.1em;
+}
+
+.card-attack .hint {
+  margin: 4px 0 0;
+}
+
 .table-list {
   margin: 0 0 8px;
   padding: 0;

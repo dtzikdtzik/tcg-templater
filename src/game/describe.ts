@@ -19,6 +19,7 @@ export const EFFECT_LABELS: Record<EffectKind, string> = {
   untap: 'Untap a card',
   untapAll: 'Untap all your cards',
   shuffle: 'Shuffle your deck',
+  fight: 'Fight a card',
 }
 
 export const TRIGGER_LABELS: Record<Trigger, string> = {
@@ -59,7 +60,8 @@ export function describeEffect(effect: Effect, game: GameSetup, past = false, ca
     }
     case 'set': {
       const whose = effect.who === 'you' ? 'your' : effect.who === 'each' ? "each player's" : "your opponent's"
-      return `${verb('set', '', 'set')} ${whose} ${res(effect.resource)} to ${effect.amount}`
+      const to = effect.from ? `${effect.who === 'you' ? 'your' : 'their'} ${res(effect.from)}` : `${effect.amount}`
+      return `${verb('set', '', 'set')} ${whose} ${res(effect.resource)} to ${to}`
     }
     case 'damage':
       return `${verb('deal', '', 'dealt')} ${effect.amount} damage to ${card(effect.target)} (${stat(effect.stat)})`
@@ -79,6 +81,8 @@ export function describeEffect(effect: Effect, game: GameSetup, past = false, ca
       return `${verb('untap', '', 'untapped')} all your cards`
     case 'shuffle':
       return `${verb('shuffle', '', 'shuffled')} your deck`
+    case 'fight':
+      return `${verb('fight', '', 'fought')} ${cardName ?? 'a card you choose'} (each deals its attack to the other)`
   }
 }
 

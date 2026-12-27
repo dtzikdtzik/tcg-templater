@@ -7,7 +7,7 @@ import { newAbility, starterGame } from './defaults'
 import { describeAbility, TRIGGER_LABELS } from './describe'
 import { EffectsEditor } from './EffectsEditor'
 import { abilitiesOf, type GameContext } from './engine'
-import type { Ability, GameSetup, Trigger } from './types'
+import type { Ability, Combat, GameSetup, Trigger } from './types'
 
 type Props = {
   project: Project
@@ -188,6 +188,14 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
           onClick={() => change((g) => ({ ...g, players: [...g.players, { id: newId('player'), name: `Player ${g.players.length + 1}` }] }))}>
           + Player
         </button>
+        {game.players.map((player) => (
+          <details key={player.id} className="game-player-setup" open={(player.setup?.length ?? 0) > 0 || undefined}>
+            <summary>Extra for {player.name || 'this player'} at the start{player.setup?.length ? ` (${player.setup.length})` : ''}</summary>
+            <EffectsEditor effects={player.setup ?? []} game={game} cardEffects="none"
+              onChange={(setup) => change((g) => ({ ...g, players: list(g.players, player.id, { setup: setup.length ? setup : undefined }) }))} />
+            <p className="hint">Happens after everyone's setup below. Useful to make up for going first or second.</p>
+          </details>
+        ))}
         <p className="hint">One hand tray is shared: when the turn passes, the next player's hand slides in, like passing the table around.</p>
         <p className="hint">
           A bot plays its seat for you on the Table. <strong>Simple</strong> tries every move and keeps the one that leaves it
@@ -200,7 +208,7 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
         <h3>Resources</h3>
         <p className="hint">Things every player has an amount of, like Life, Mana or Gold.</p>
         <table className="game-table">
-          <thead><tr><th>Name</th><th>Start with</th><th /></tr></thead>
+          <thead><tr><th>Name</th><th>Start with</th><th title="How many points one of it is worth to a bot">Worth to bots</th><th /></tr></thead>
           <tbody>
             {game.resources.map((r) => (
               <tr key={r.id}>
@@ -208,6 +216,9 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
                   onChange={(e) => change((g) => ({ ...g, resources: list(g.resources, r.id, { name: e.target.value }) }), `res:${r.id}`)} /></td>
                 <td><input type="number" className="effect-number" value={r.start} aria-label="Starting amount"
                   onChange={(e) => change((g) => ({ ...g, resources: list(g.resources, r.id, { start: Math.round(Number(e.target.value) || 0) }) }), `res-start:${r.id}`)} /></td>
+                <td><input type="number" className="effect-number" step={0.5} value={r.worth ?? ''} placeholder="guess"
+                  aria-label="Worth to bots"
+                  onChange={(e) => change((g) => ({ ...g, resources: list(g.resources, r.id, { worth: e.target.value === '' ? undefined : Number(e.target.value) }) }), `res-worth:${r.id}`)} /></td>
                 <td><button type="button" className="icon-button" aria-label="Remove resource"
                   onClick={() => change((g) => ({ ...g, resources: g.resources.filter((x) => x.id !== r.id) }))}>✕</button></td>
               </tr>
@@ -217,6 +228,10 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
         <button type="button" onClick={() => change((g) => ({ ...g, resources: [...g.resources, { id: newId('res'), name: 'Gold', start: 0 }] }))}>
           + Resource
         </button>
+        <p className="hint">
+          “Worth to bots” is how many points one of it means to a bot, compared with a card in hand (½) or on the table
+          (about 1 to 4). Leave it empty for a guess. Something that refills every turn is worth 0.
+        </p>
       </section>
 
       <section className="game-section">
@@ -264,6 +279,8 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
           + Stat
         </button>
       </section>
+
+      <CombatSection project={project} game={game} change={change} />
 
       <section className="game-section">
         <h3>Limits</h3>
@@ -384,5 +401,67 @@ function AbilitiesPage({ title, game, abilities, onChange, note }: {
       ))}
       <button type="button" onClick={() => onChange([...abilities, newAbility(game)])}>+ Ability</button>
     </div>
+  )
+}
+
+// Attacking and how a game is won.
+function CombatSection({ project, game, change }: { project: Project; game: GameSetup; change: Change }) {
+  const combat = game.combat
+  const glossary = project.glossary ?? []
+  const setCombat = (patch: Partial<Combat>) => change((g) => (g.combat ? { ...g, combat: { ...g.combat, ...patch } } : g))
+  const pick = (value: string | undefined, options: { id: string; name: string }[], onPick: (id?: string) => void,
+    label: string, none: string) => (
+    <label className="field">
+      <span>{label}</span>
+      <select value={value ?? ''} onChange={(e) => onPick(e.target.value || undefined)}>
+        <option value="">{none}</option>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </label>
+  )
+  return (
+    <section className="game-section">
+      <h3>Attacking and winning</h3>
+      <label className="toggle">
+        <input type="checkbox" checked={!!combat} disabled={game.stats.length === 0 || game.resources.length === 0}
+          onChange={(e) => change((g) => ({
+            ...g,
+            combat: e.target.checked ? {
+              attackStat: g.stats[0].id, healthStat: (g.stats.find((s) => s.destroyAtZero) ?? g.stats[0]).id,
+              lifeResource: g.loseAtZero ?? g.resources[0].id,
+            } : undefined,
+          }))} />
+        Cards attack
+      </label>
+      {combat && (
+        <>
+          <p className="hint">
+            On your turn, each untapped card with a number in its attack box may attack once: it taps, then either hits
+            the opponent or fights one of their cards (both deal their attack to the other). The attacker picks.
+          </p>
+          <div className="game-row">
+            {pick(combat.attackStat, game.stats, (id) => id && setCombat({ attackStat: id }), 'Attack with', '(pick a stat)')}
+            {pick(combat.healthStat, game.stats, (id) => id && setCombat({ healthStat: id }), 'Damage goes to', '(pick a stat)')}
+            {pick(combat.lifeResource, game.resources, (id) => id && setCombat({ lifeResource: id }), 'Hitting a player takes their', '(pick a resource)')}
+            {pick(combat.phaseId, game.phases, (id) => setCombat({ phaseId: id }), 'Only in phase', 'Any phase')}
+          </div>
+          <p className="hint">Keywords from the Rules tab's glossary that change attacks (optional):</p>
+          <div className="game-row">
+            {pick(combat.guardKeyword, glossary, (id) => setCombat({ guardKeyword: id }), 'Guard: must be attacked first', '(none)')}
+            {pick(combat.flyingKeyword, glossary, (id) => setCombat({ flyingKeyword: id }), 'Flying: ignores Guard, only flyers attack it', '(none)')}
+            {pick(combat.swiftKeyword, glossary, (id) => setCombat({ swiftKeyword: id }), 'Swift: attacks the turn it is played', '(none)')}
+          </div>
+        </>
+      )}
+      <div className="game-row">
+        {pick(game.loseAtZero, game.resources, (id) => change((g) => ({ ...g, loseAtZero: id })), 'A player loses at 0', '(nobody does)')}
+        <label className="toggle">
+          <input type="checkbox" checked={!!game.loseOnEmptyDeck}
+            onChange={(e) => change((g) => ({ ...g, loseOnEmptyDeck: e.target.checked }))} />
+          …or when they must draw from an empty deck
+        </label>
+      </div>
+      <p className="hint">The last player left wins. Bots play to win.</p>
+    </section>
   )
 }
