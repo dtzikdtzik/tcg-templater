@@ -5,6 +5,7 @@
 export type LicenseId =
   | 'own'
   | 'cc0'
+  | 'public-domain'
   | 'cc-by'
   | 'cc-by-sa'
   | 'cc-by-nd'
@@ -41,6 +42,12 @@ export const LICENSES: License[] = [
     summary: 'Use it for anything. No credit needed, though it is a nice gesture.',
     needsCredit: false, commercial: 'yes',
     url: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  },
+  {
+    id: 'public-domain', label: 'Public domain (copyright expired)',
+    summary: 'Old enough that nobody owns it any more. Check the dates: in the US, published over 95 years ago (before 1931, or 1932 from 2027); in the EU and UK, the artist died over 70 years ago.',
+    needsCredit: false, commercial: 'yes',
+    url: 'https://creativecommons.org/publicdomain/mark/1.0/',
   },
   {
     id: 'cc-by', label: 'CC BY (credit the creator)',
