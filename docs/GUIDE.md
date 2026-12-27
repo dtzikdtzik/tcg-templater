@@ -842,3 +842,43 @@ This is groundwork on purpose. A really good bot needs to know what *winning* me
 1. In `licenses.ts`, change the summary of CC BY-ND to your own words, and see it in the © form.
 2. In `credits.ts`, change `creditLine()` so the licence comes before the source.
 3. Add a licence: Apache 2.0, used by a few Google Fonts. Add `'apache'` to `LicenseId` and an entry to `LICENSES` with the link `https://www.apache.org/licenses/LICENSE-2.0`.
+
+## Step 21: Ember & Tide, a small playable example game
+
+![Ember & Tide on the Table, two bots mid-game](ember-and-tide.png)
+
+### What you can do now
+
+- **New… › Ember & Tide (playable game)** gives you a complete little card game built on the Gilded Arcana cards: 24 cards in two decks (fiery **Ember** in crimson, defensive **Tide** in sapphire), a 7-chapter rulebook and three keywords on the Rules tab, the whole game set up on the Game tab, and both decks laid out on the Table. Press **Start a game** and play Ember against the Simple bot.
+- The rules are a stripped-down mix of what most fantasy card games share: 20 Life, Crystals that grow by one a turn and fill your Mana, creatures with Attack and Defense, spells, relics, and the keywords **Guard**, **Flying** and **Swift**. Ember goes first; to make up for that, Ember starts with 25 Life and one more card, and Tide with 1 Crystal.
+- **Cards can attack.** On the Game tab, *Attacking and winning* turns it on for any game: pick the attack stat, the stat that takes damage and the resource a hit on a player takes. A selected card on the Table gets **⚔ Attack** buttons (hit the opponent, or fight one of their cards). It taps, and can't attack the turn it was played unless it's Swift.
+- **Games can be won.** Pick the resource that loses at 0 (Life), and whether drawing from an empty deck loses too. The bar shows the winner and a **Play again** button.
+- **Bots are better opponents:** they attack (following Guard and Flying), discard down to the hand limit, play to win, and keep their hand hidden in the tray. **Worth to bots** on each resource tells them what matters.
+- Smaller things: a **Fight a card** effect; **Set a resource** can copy another resource ("set your Mana to your Crystals"); each player can get **extra setup** of their own; damage can't destroy a card that has no Defense printed (spells and relics).
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/project/emberAndTide.ts` | The whole example game: the cards, their abilities, the rulebook, the glossary, the game setup and the table. A good file to read to see how the tabs fit together. |
+| `src/project/samples.ts` | Adds it to the New… picker (it reuses the Gilded Arcana template). |
+| `src/game/types.ts` | `Combat`, `loseAtZero`, `loseOnEmptyDeck`, `Resource.worth`, `Player.setup`, the `fight` effect, `set … from`, and `lost`/`winner` in the running game. |
+| `src/game/engine.ts` | Attacking (`cantAttack`, `attackTargets`, `attackPlayer`, `attackCard`), fights, losing and winning (`lose`, `checkLosers`, `isOver`), `discardFromHand`. |
+| `src/game/bots.ts` | Attack and discard moves, winning is worth everything, resource worth. |
+| `src/game/GameView.tsx`, `EffectsEditor.tsx`, `describe.ts`, `defaults.ts` | The *Attacking and winning* section, *Worth to bots*, per-player extras, and the new effect settings. |
+| `src/table/TableView.tsx`, `GameBar.tsx`, `model.ts` | Attack buttons, the hidden bot hand, the winner banner; a card remembers the turn it was played. |
+
+### Ideas worth knowing
+
+**Balancing with bots.** Two Simple bots played thousands of games against each other while this was built. At first the player going first won about 8 games in 10: with Mana that grows each turn, going first means always being one Crystal ahead. A bonus for each seat brought both seats and both decks to about 50/50. That's the "testing ground" idea in action: bots can't tell you if a game is *fun*, but they find lopsided rules fast.
+
+**The attacker picks.** Real fantasy games let the defender block, which means asking the other player a question in the middle of your turn. Here the attacker chooses what to hit, and Guard gives the defender a say ahead of time. It keeps turns simple for the table and for bots.
+
+**Spells are cards that destroy themselves.** A spell's ability starts with "destroy this card", so it goes to the discard pile before you pick its target.
+
+### Try this yourself
+
+1. On the Game tab, set Ember's *Played by* to the Simple bot as well and watch two bots play.
+2. Give Shieldbearer 1 more Defense (Cards tab) and play a few games. Is Tide better now?
+3. Add a new keyword to the glossary, like "Rally" ("when played, draw a card"), give it that ability on the Game tab's keyword page, and write it on a few cards.
+4. Harder: design a third deck with the Gilded frames and add it to the Table as a new deck. Pick it for one player on the Game tab.

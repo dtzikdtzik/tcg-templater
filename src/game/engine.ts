@@ -53,6 +53,13 @@ export function fieldNumber(ctx: GameContext, cardId: string, fieldId?: string):
   return match ? Number(match[0]) : 0
 }
 
+// Is a number printed in that field? A spell with an empty Health box has no
+// Health at all, so damage can't destroy it.
+export function hasNumber(ctx: GameContext, cardId: string, fieldId?: string): boolean {
+  if (!fieldId) return false
+  return /\d/.test(stripInline(ctx.cards.find((c) => c.id === cardId)?.values[fieldId] ?? ''))
+}
+
 export function costOf(ctx: GameContext, cardId: string): number {
   return fieldNumber(ctx, cardId, ctx.game.costFieldId)
 }
@@ -144,7 +151,10 @@ function giveCard(table: TableState, player: number, copy: CardCopy): TableState
 function drawFor(ctx: GameContext, table: TableState, player: number): TableState {
   const deck = deckOf(ctx, table, player)
   const copy = deck?.pile.at(-1)
-  if (!deck || !copy) return warn(ctx, table, `${playerName(ctx, player)} can't draw: ${deck?.name ?? 'the deck'} is empty.`)
+  if (!deck || !copy) {
+    const t = warn(ctx, table, `${playerName(ctx, player)} can't draw: ${deck?.name ?? 'the deck'} is empty.`)
+    return ctx.game.loseOnEmptyDeck ? lose(ctx, t, player, 'had to draw from an empty deck') : t
+  }
   const taken = { ...table, decks: table.decks.map((d) => (d === deck ? { ...d, pile: d.pile.slice(0, -1) } : d)) }
   return giveCard(taken, player, copy)
 }
@@ -169,7 +179,7 @@ export function startGame(ctx: GameContext, table: TableState): TableState {
     t = switchHand(t, playOf(t).active, player)
     t = withPlay(t, () => ({ active: player }))
     // Setup only has effects that don't need you to pick a card.
-    t = runJobs(ctx, t, ctx.game.setup.filter((e) => !needsChoice(e))
+    t = runJobs(ctx, t, [...ctx.game.setup, ...(ctx.game.players[player].setup ?? [])].filter((e) => !needsChoice(e))
       .map((effect) => ({ effect, source: { name: 'Setup', player } })))
   }
   t = switchHand(t, playOf(t).active, 0)
@@ -210,6 +220,7 @@ function enterPhase(ctx: GameContext, table: TableState, index: number): TableSt
 
 // The "Next phase" button. After the last phase the turn ends.
 export function nextPhase(ctx: GameContext, table: TableState): TableState {
+  if (isOver(table)) return table
   let t = table
   const play = playOf(t)
   if (play.queue.length > 0) {
@@ -220,6 +231,7 @@ export function nextPhase(ctx: GameContext, table: TableState): TableState {
 }
 
 export function endTurn(ctx: GameContext, table: TableState): TableState {
+  if (isOver(table)) return table
   let t = withPlay(table, () => ({ queue: [] }))
   const play = playOf(t)
   const limit = ctx.game.handLimit
@@ -228,7 +240,7 @@ export function endTurn(ctx: GameContext, table: TableState): TableState {
   }
   // "Until end of turn" changes wear off.
   t = { ...t, pieces: t.pieces.map((p) => (p.temp ? { ...p, temp: undefined } : p)) }
-  const next = (play.active + 1) % Math.max(1, ctx.game.players.length)
+  const next = nextPlayer(ctx, play, play.active)
   t = switchHand(t, play.active, next)
   // Warnings about the turn that ended stay visible for a moment.
   const warnings = playOf(t).warnings
@@ -255,7 +267,7 @@ export function playedFromHand(ctx: GameContext, table: TableState, copyId: stri
   if (!piece) return table
   const play = playOf(table)
   const name = cardName(ctx, piece.cardId)
-  let t = changePiece(table, copyId, { owner: play.active })
+  let t = changePiece(table, copyId, { owner: play.active, playedOn: play.turn })
   t = withPlay(t, (p) => ({ plays: p.plays + 1 }))
   t = log(t, `${playerName(ctx, play.active)} played ${name}.`)
 
@@ -301,7 +313,7 @@ export function activate(ctx: GameContext, table: TableState, copyId: string, ab
 // ----- Running effects -----
 
 export function needsChoice(effect: Effect): boolean {
-  return effect.kind === 'discard' || ('target' in effect && effect.target === 'chosen')
+  return effect.kind === 'discard' || effect.kind === 'fight' || ('target' in effect && effect.target === 'chosen')
 }
 
 // What the table is waiting for, if anything: the first job in the queue.
@@ -313,6 +325,7 @@ export function waitingFor(table: TableState): Job | undefined {
 // you to pick a card, the rest wait in the queue until you do (`choose`) or
 // skip it (`skipChoice`).
 function runJobs(ctx: GameContext, table: TableState, jobs: Job[]): TableState {
+  if (isOver(table)) return withPlay(table, () => ({ queue: [] }))
   let t = table
   let queue = [...jobs, ...playOf(t).queue]
   while (queue.length > 0) {
@@ -335,7 +348,7 @@ function runJobs(ctx: GameContext, table: TableState, jobs: Job[]): TableState {
     t = done.table
     queue = [...done.then, ...rest]
   }
-  return withPlay(t, () => ({ queue: [] }))
+  return checkLosers(ctx, withPlay(t, () => ({ queue: [] })))
 }
 
 // You clicked a card for the waiting job: a card on the table, or one in
@@ -345,7 +358,9 @@ export function choose(ctx: GameContext, table: TableState, copyId: string): Tab
   if (!job) return table
   const inHand = table.hand.some((c) => c.id === copyId)
   if (job.effect.kind === 'discard' ? !inHand : inHand) return table
-  const done = apply(ctx, withPlay(table, () => ({ queue: [] })), job, copyId)
+  let t = withPlay(table, () => ({ queue: [] }))
+  if (job.source.attack) t = checkAttackTarget(ctx, t, job.source.copyId, copyId)
+  const done = apply(ctx, t, job, copyId)
   return runJobs(ctx, withPlay(done.table, () => ({ queue: rest })), done.then)
 }
 
@@ -383,7 +398,8 @@ function apply(ctx: GameContext, table: TableState, job: Job, target?: string): 
       let t = table
       for (const player of playersFor(ctx, effect.who, source.player)) {
         t = changeResource(t, player, effect.resource, (n) =>
-          effect.kind === 'gain' ? n + effect.amount : effect.kind === 'lose' ? n - effect.amount : effect.amount)
+          effect.kind === 'gain' ? n + effect.amount : effect.kind === 'lose' ? n - effect.amount
+            : effect.from ? playOf(t).resources[player]?.[effect.from] ?? 0 : effect.amount)
         const left = playOf(t).resources[player]?.[effect.resource] ?? 0
         if (left <= 0 && effect.kind === 'lose') {
           t = log(t, `${playerName(ctx, player)} is down to ${left} ${resourceName(ctx, effect.resource)}.`)
@@ -426,27 +442,52 @@ function apply(ctx: GameContext, table: TableState, job: Job, target?: string): 
       return done(said(t))
     }
     case 'destroy':
-      return destroy(ctx, said(table), piece)
+      // A card destroying itself (like a spell when it's done) just goes away.
+      return piece.id === source.copyId ? destroy(ctx, table, piece, 'went to the discard pile')
+        : destroy(ctx, said(table), piece)
     case 'damage':
-    case 'buff': {
-      const amount = effect.kind === 'damage' ? -effect.amount : effect.amount
-      const key = effect.kind === 'buff' && effect.untilEndOfTurn ? 'temp' : 'mods'
-      const changes = { ...piece[key], [effect.stat]: (piece[key]?.[effect.stat] ?? 0) + amount }
-      let t = said(changePiece(table, piece.id, { [key]: changes }))
-      const changed = t.pieces.find((p) => p.id === piece.id)!
-      const stat = ctx.game.stats.find((s) => s.id === effect.stat)
-      if (stat?.destroyAtZero && statValue(ctx, changed, stat.id) <= 0) {
-        t = log(t, `${name} has ${statValue(ctx, changed, stat.id)} ${stat.name}.`)
-        return destroy(ctx, t, changed)
-      }
-      return done(t)
+      return changeStat(ctx, said(table), piece.id, effect.stat, -effect.amount, 'mods')
+    case 'buff':
+      return changeStat(ctx, said(table), piece.id, effect.stat, effect.amount, effect.untilEndOfTurn ? 'temp' : 'mods')
+    case 'fight': {
+      const combat = ctx.game.combat
+      const attacker = table.pieces.find((p) => p.id === source.copyId)
+      if (!combat) return done(log(table, `${source.name}: there's no Combat set up on the Game tab, skipped.`))
+      if (!attacker) return done(log(table, `${source.name}: the attacker is gone, skipped.`))
+      if (attacker.id === piece.id) return done(log(table, `${source.name}: a card can't fight itself, skipped.`))
+      // Both hits are worked out first, so they happen at the same time.
+      const hit = Math.max(0, statValue(ctx, attacker, combat.attackStat))
+      const back = Math.max(0, statValue(ctx, piece, combat.attackStat))
+      let t = log(table, `${cardName(ctx, attacker.cardId)} (${hit}) fights ${name} (${back}).`)
+      const first = changeStat(ctx, t, piece.id, combat.healthStat, -hit, 'mods')
+      const second = changeStat(ctx, first.table, attacker.id, combat.healthStat, -back, 'mods')
+      t = second.table
+      return { table: t, then: [...first.then, ...second.then] }
     }
   }
 }
 
+// Adds `amount` to a card's stat ("mods" stays, "temp" wears off at the end
+// of the turn). A card whose stat is "destroyed at 0" and printed on it is
+// destroyed when it gets there.
+function changeStat(ctx: GameContext, table: TableState, copyId: string, statId: string, amount: number,
+  key: 'mods' | 'temp'): { table: TableState; then: Job[] } {
+  const piece = table.pieces.find((p) => p.id === copyId)
+  if (!piece || amount === 0) return { table, then: [] }
+  const changes = { ...piece[key], [statId]: (piece[key]?.[statId] ?? 0) + amount }
+  let t = changePiece(table, piece.id, { [key]: changes })
+  const changed = t.pieces.find((p) => p.id === piece.id)!
+  const stat = ctx.game.stats.find((s) => s.id === statId)
+  if (stat?.destroyAtZero && hasNumber(ctx, piece.cardId, stat.fieldId) && statValue(ctx, changed, stat.id) <= 0) {
+    t = log(t, `${cardName(ctx, piece.cardId)} has ${statValue(ctx, changed, stat.id)} ${stat.name}.`)
+    return destroy(ctx, t, changed)
+  }
+  return { table: t, then: [] }
+}
+
 // Sends a card to its owner's discard pile (or off the table, if there's no
 // pile) and sets off its "when destroyed" abilities.
-function destroy(ctx: GameContext, table: TableState, piece: TablePiece): { table: TableState; then: Job[] } {
+function destroy(ctx: GameContext, table: TableState, piece: TablePiece, how = 'was destroyed'): { table: TableState; then: Job[] } {
   const owner = piece.owner ?? playOf(table).active
   const pile = discardOf(ctx, table, owner)
   const t = pile ? moveCard(table, { kind: 'piece', id: piece.id }, { kind: 'pile', deckId: pile.id })
@@ -456,5 +497,161 @@ function destroy(ctx: GameContext, table: TableState, piece: TablePiece): { tabl
     .filter(({ ability }) => ability.trigger === 'destroyed')
     // The card isn't on the table any more, so "this card" effects have nothing to work on.
     .flatMap(({ ability }) => ability.effects.map((effect) => ({ effect, source: { name, player: owner } })))
-  return { table: log(t, `${name} was destroyed.`), then }
+  return { table: log(t, `${name} ${how}.`), then }
+}
+
+// ----- Winning and losing -----
+
+export function isOver(table: TableState): boolean {
+  return table.play?.winner !== undefined
+}
+
+// The next player in turn order who hasn't lost.
+function nextPlayer(ctx: GameContext, play: PlayState, from: number): number {
+  const count = Math.max(1, ctx.game.players.length)
+  for (let i = 1; i <= count; i++) {
+    const next = (from + i) % count
+    if (!play.lost?.includes(next)) return next
+  }
+  return from
+}
+
+// A player is out. When only one is left, they win and the game is over.
+export function lose(ctx: GameContext, table: TableState, player: number, why: string): TableState {
+  const play = playOf(table)
+  if (play.lost?.includes(player) || isOver(table)) return table
+  const lost = [...(play.lost ?? []), player]
+  let t = log(withPlay(table, () => ({ lost })), `💀 ${playerName(ctx, player)} ${why} and lost.`)
+  const left = ctx.game.players.map((_, i) => i).filter((i) => !lost.includes(i))
+  if (left.length <= 1) {
+    const winner = left[0] ?? player
+    t = withPlay(t, () => ({ winner, queue: [] }))
+    t = log(t, `🏆 ${playerName(ctx, winner)} wins!`)
+  }
+  return t
+}
+
+// Checks the "lose at 0" resource (like Life) of every player still in.
+function checkLosers(ctx: GameContext, table: TableState): TableState {
+  const id = ctx.game.loseAtZero
+  if (!id || !table.play) return table
+  let t = table
+  ctx.game.players.forEach((_, player) => {
+    const left = playOf(t).resources[player]?.[id] ?? 0
+    if (left <= 0) t = lose(ctx, t, player, `ran out of ${resourceName(ctx, id)}`)
+  })
+  return t
+}
+
+// ----- Attacking (see Combat in types.ts) -----
+
+function hasKeyword(ctx: GameContext, cardId: string, keywordId?: string): boolean {
+  if (!keywordId) return false
+  const card = ctx.cards.find((c) => c.id === cardId)
+  return !!card && keywordsIn(cardText(ctx.template, card), ctx.glossary).some((k) => k.id === keywordId)
+}
+
+// A card that can attack at all: it has a number in its attack box.
+export function isFighter(ctx: GameContext, piece: TablePiece): boolean {
+  const combat = ctx.game.combat
+  const stat = ctx.game.stats.find((s) => s.id === combat?.attackStat)
+  return !!combat && !piece.faceDown && hasNumber(ctx, piece.cardId, stat?.fieldId)
+}
+
+// Why this card can't attack right now, or nothing if it can.
+export function cantAttack(ctx: GameContext, table: TableState, piece: TablePiece): string | undefined {
+  const play = table.play
+  const combat = ctx.game.combat
+  const name = cardName(ctx, piece.cardId)
+  if (!play || !combat) return 'there is no game with combat running'
+  if (isOver(table)) return 'the game is over'
+  if (!isFighter(ctx, piece)) return `${name} can't attack`
+  if (piece.owner !== undefined && piece.owner !== play.active) return `${name} isn't yours`
+  if (piece.tapped) return `${name} is tapped`
+  if (combat.phaseId && ctx.game.phases[play.phase]?.id !== combat.phaseId) {
+    return `attacks happen in ${ctx.game.phases.find((p) => p.id === combat.phaseId)?.name ?? 'another phase'}`
+  }
+  if (piece.playedOn === play.turn && !hasKeyword(ctx, piece.cardId, combat.swiftKeyword)) {
+    return `${name} was played this turn and can attack from your next turn`
+  }
+  return undefined
+}
+
+// What an attacker may attack: the opponent, and which of their cards.
+// While they have an untapped Guard card, only Guard cards (unless the
+// attacker flies). Only flyers can attack a card with Flying.
+export function attackTargets(ctx: GameContext, table: TableState, attacker: TablePiece): { player: boolean; cards: string[] } {
+  const combat = ctx.game.combat
+  const play = table.play
+  if (!combat || !play) return { player: false, cards: [] }
+  const you = attacker.owner ?? play.active
+  const flies = hasKeyword(ctx, attacker.cardId, combat.flyingKeyword)
+  const enemies = table.pieces.filter((p) => p.owner !== undefined && p.owner !== you && isFighter(ctx, p))
+  const reachable = enemies.filter((p) => flies || !hasKeyword(ctx, p.cardId, combat.flyingKeyword))
+  const guards = flies ? [] : reachable.filter((p) => !p.tapped && hasKeyword(ctx, p.cardId, combat.guardKeyword))
+  if (guards.length > 0) return { player: false, cards: guards.map((p) => p.id) }
+  return { player: true, cards: reachable.map((p) => p.id) }
+}
+
+function guardName(ctx: GameContext): string {
+  return ctx.glossary.find((k) => k.id === ctx.game.combat?.guardKeyword)?.name ?? 'Guard'
+}
+
+function startAttack(ctx: GameContext, table: TableState, copyId: string): { table: TableState; piece?: TablePiece } {
+  const piece = table.pieces.find((p) => p.id === copyId)
+  if (!piece) return { table }
+  const why = cantAttack(ctx, table, piece)
+  let t = why ? warn(ctx, table, `${cardName(ctx, piece.cardId)} attacked, but ${why}.`) : table
+  t = changePiece(t, copyId, { tapped: true, owner: piece.owner ?? playOf(t).active })
+  return { table: t, piece: t.pieces.find((p) => p.id === copyId) }
+}
+
+// The attacker hits the opponent: they lose its attack in Life.
+export function attackPlayer(ctx: GameContext, table: TableState, copyId: string): TableState {
+  const combat = ctx.game.combat
+  if (!combat || !table.play || isOver(table)) return table
+  const { table: started, piece } = startAttack(ctx, table, copyId)
+  if (!piece) return table
+  let t = started
+  if (!attackTargets(ctx, table, piece).player) t = warn(ctx, t, `The opponent has a ${guardName(ctx)} card, so it should be attacked first.`)
+  const you = piece.owner ?? playOf(t).active
+  const target = playersFor(ctx, 'opponent', you)[0]
+  if (target === undefined) return t
+  const hit = Math.max(0, statValue(ctx, piece, combat.attackStat))
+  t = changeResource(t, target, combat.lifeResource, (n) => n - hit)
+  t = log(t, `${cardName(ctx, piece.cardId)} attacks ${playerName(ctx, target)}: ${hit} ${resourceName(ctx, combat.lifeResource)}.`)
+  return checkLosers(ctx, t)
+}
+
+// The attacker fights one of the opponent's cards. Without `targetId`, the
+// table waits for you to click it (like any "a card you choose" effect).
+export function attackCard(ctx: GameContext, table: TableState, copyId: string, targetId?: string): TableState {
+  if (!ctx.game.combat || !table.play || isOver(table)) return table
+  const { table: started, piece } = startAttack(ctx, table, copyId)
+  if (!piece) return table
+  const name = cardName(ctx, piece.cardId)
+  const job: Job = { effect: { kind: 'fight' }, source: { copyId, name: `${name} attacks`, player: piece.owner ?? playOf(started).active, attack: true } }
+  const t = withPlay(started, (p) => ({ queue: [job, ...p.queue] }))
+  return targetId ? choose(ctx, t, targetId) : t
+}
+
+// Warns when the card picked for an attack isn't one the rules allow.
+function checkAttackTarget(ctx: GameContext, table: TableState, attackerId: string | undefined, targetId: string): TableState {
+  const attacker = table.pieces.find((p) => p.id === attackerId)
+  const target = table.pieces.find((p) => p.id === targetId)
+  if (!attacker || !target) return table
+  if (attackTargets(ctx, table, attacker).cards.includes(targetId)) return table
+  const name = cardName(ctx, target.cardId)
+  if (target.owner === undefined || target.owner === (attacker.owner ?? playOf(table).active)) {
+    return warn(ctx, table, `${name} isn't the opponent's card.`)
+  }
+  if (!isFighter(ctx, target)) return warn(ctx, table, `${name} can't be attacked (it has no stats).`)
+  return warn(ctx, table, `${name} can't be attacked right now (${guardName(ctx)} or Flying is in the way).`)
+}
+
+// Discards a card from the active player's hand, like at the hand limit.
+export function discardFromHand(ctx: GameContext, table: TableState, copyId: string): TableState {
+  const player = playOf(table).active
+  const job: Job = { effect: { kind: 'discard', count: 1 }, source: { name: 'Hand limit', player } }
+  return apply(ctx, table, job, copyId).table
 }

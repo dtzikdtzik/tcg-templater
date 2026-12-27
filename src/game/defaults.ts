@@ -44,6 +44,11 @@ export function starterGame(project: Project): GameSetup {
       { id: newId('phase'), name: 'Main', effects: [] },
       { id: newId('phase'), name: 'End', effects: [] },
     ],
+    // Cards with an Attack and a Health stat can attack, and you lose at 0 Life.
+    combat: attack.fieldId && health.fieldId
+      ? { attackStat: attack.id, healthStat: health.id, lifeResource: life.id } : undefined,
+    loseAtZero: life.id,
+    loseOnEmptyDeck: false,
     warnings: true,
     autoPay: true,
     cardAbilities: {},
@@ -68,7 +73,8 @@ export function defaultEffect(kind: EffectKind, game: GameSetup): Effect {
     case 'tap':
     case 'untap': return { kind, target: 'chosen' }
     case 'untapAll':
-    case 'shuffle': return { kind }
+    case 'shuffle':
+    case 'fight': return { kind }
   }
 }
 
@@ -100,6 +106,9 @@ export function parseGame(data: unknown): GameSetup | undefined {
     phases: g.phases,
     warnings: g.warnings ?? true,
     autoPay: g.autoPay ?? true,
+    combat: g.combat && typeof g.combat === 'object' ? g.combat : undefined,
+    loseAtZero: g.loseAtZero,
+    loseOnEmptyDeck: g.loseOnEmptyDeck ?? false,
     cardAbilities: map(g.cardAbilities),
     keywordAbilities: map(g.keywordAbilities),
   }

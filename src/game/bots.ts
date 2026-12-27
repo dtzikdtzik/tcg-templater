@@ -1,8 +1,8 @@
 import { cardSize } from '../editor/card'
 import { type CardCopy, moveCard, type TableState } from '../table/model'
 import {
-  abilitiesOf, activate, choose, costOf, type GameContext, log, nextPhase, playedFromHand, playerName, skipChoice,
-  statValue, waitingFor,
+  abilitiesOf, activate, attackCard, attackPlayer, attackTargets, cantAttack, choose, costOf, discardFromHand,
+  type GameContext, isOver, log, nextPhase, playedFromHand, playerName, skipChoice, statValue, waitingFor,
 } from './engine'
 
 // Bots: players the computer plays for you.
@@ -25,6 +25,10 @@ export type BotAction =
   | { kind: 'activate'; copyId: string; abilityId: string }
   | { kind: 'choose'; copyId: string }
   | { kind: 'skip' }
+  // Attack the opponent, or (with `target`) one of their cards.
+  | { kind: 'attack'; copyId: string; target?: string }
+  // Throw a card from hand away, to get down to the hand limit.
+  | { kind: 'discard'; copyId: string }
   // Done with this phase: go to the next one (or end the turn).
   | { kind: 'pass' }
 
@@ -47,7 +51,7 @@ function have(table: TableState, player: number, resourceId: string): number {
 
 export function legalActions(ctx: GameContext, table: TableState): BotAction[] {
   const play = table.play
-  if (!play) return []
+  if (!play || isOver(table)) return []
   const { game } = ctx
 
   // While an effect waits for a card, that's the only question.
@@ -55,6 +59,12 @@ export function legalActions(ctx: GameContext, table: TableState): BotAction[] {
   if (job) {
     const options = job.effect.kind === 'discard' ? table.hand : table.pieces
     return [...options.map((c) => ({ kind: 'choose' as const, copyId: c.id })), { kind: 'skip' }]
+  }
+
+  // Too many cards at the end of the turn: discard down to the limit first.
+  const lastPhase = play.phase + 1 >= game.phases.length
+  if (lastPhase && game.handLimit > 0 && table.hand.length > game.handLimit) {
+    return table.hand.map((c) => ({ kind: 'discard' as const, copyId: c.id }))
   }
 
   const actions: BotAction[] = [{ kind: 'pass' }]
@@ -73,6 +83,11 @@ export function legalActions(ctx: GameContext, table: TableState): BotAction[] {
       // Once per turn each, so a free ability can't keep a bot busy forever.
       if (play.used?.includes(`${piece.id}:${ability.id}`)) continue
       actions.push({ kind: 'activate', copyId: piece.id, abilityId: ability.id })
+    }
+    if (piece.owner === play.active && !cantAttack(ctx, table, piece)) {
+      const targets = attackTargets(ctx, table, piece)
+      if (targets.player) actions.push({ kind: 'attack', copyId: piece.id })
+      for (const target of targets.cards) actions.push({ kind: 'attack', copyId: piece.id, target })
     }
   }
   return actions
@@ -121,6 +136,10 @@ export function applyAction(ctx: GameContext, table: TableState, action: BotActi
       const at = freeSpot(ctx, table, play.active)
       return playedFromHand(ctx, moveCard(table, { kind: 'hand', id: action.copyId }, { kind: 'table', ...at }), action.copyId)
     }
+    case 'attack':
+      return action.target ? attackCard(ctx, table, action.copyId, action.target) : attackPlayer(ctx, table, action.copyId)
+    case 'discard':
+      return discardFromHand(ctx, table, action.copyId)
     case 'activate': {
       const piece = table.pieces.find((p) => p.id === action.copyId)
       const found = piece && abilitiesOf(ctx, piece.cardId).find(({ ability }) => ability.id === action.abilityId)
@@ -137,19 +156,20 @@ export function playBotTurn(ctx: GameContext, table: TableState, bot: Bot, rando
   let t = log(table, `🤖 ${playerName(ctx, start.active)} (${bot.name} bot) is playing.`)
   for (let step = 0; step < maxSteps; step++) {
     const play = t.play
-    if (!play || play.turn !== start.turn) return t
+    if (!play || play.turn !== start.turn || isOver(t)) return t
     t = applyAction(ctx, t, bot.pick(ctx, t, legalActions(ctx, t), random))
   }
   t = log(t, `🤖 ${bot.name} bot took more than ${maxSteps} steps, so its turn was ended.`)
-  while (t.play && t.play.turn === start.turn) t = nextPhase(ctx, t)
+  while (t.play && t.play.turn === start.turn && !isOver(t)) t = nextPhase(ctx, t)
   return t
 }
 
 // ----- How good a position looks -----
 
 // How much each thing on the table is worth to a bot, in points. These are
-// deliberately plain guesses that work for "typical" games; a real game will
-// want its own (e.g. Life worth far more than Gold).
+// deliberately plain guesses that work for "typical" games. A game can say
+// what its resources are worth on the Game tab (Resource.worth), and winning
+// beats everything.
 export type Weights = {
   resource: number
   // The resource cards are paid with is spent all the time, so it's worth less.
@@ -166,18 +186,21 @@ export const DEFAULT_WEIGHTS: Weights = {
   resource: 1, costResource: 0.5, cardInHand: 0.5, cardOnTable: 1, perCost: 0.5, perStat: 0.25, tapped: -0.1,
 }
 
+const WIN = 1000
+
 // One number for "how well is this player doing": their things minus their
 // opponents' things (shared between the opponents when there are several).
 export function score(ctx: GameContext, table: TableState, player: number, w: Weights = DEFAULT_WEIGHTS): number {
   const play = table.play
   if (!play) return 0
+  if (play.winner !== undefined) return play.winner === player ? WIN : -WIN
   const { game } = ctx
   const others = Math.max(1, game.players.length - 1)
   const side = (p: number | undefined) => (p === undefined ? 0 : p === player ? 1 : -1 / others)
   let total = 0
   game.players.forEach((_, p) => {
     for (const r of game.resources) {
-      const weight = r.id === game.costResource ? w.costResource : w.resource
+      const weight = r.worth ?? (r.id === game.costResource ? w.costResource : w.resource)
       total += side(p) * weight * have(table, p, r.id)
     }
     total += side(p) * w.cardInHand * handOf(table, p).length
@@ -205,7 +228,8 @@ export const randomBot: Bot = {
   pick(_ctx, _table, actions, random) {
     const moves = actions.filter((a) => a.kind !== 'pass' && a.kind !== 'skip')
     // Passes now and then, so turns don't take forever.
-    if (moves.length === 0 || random() < 0.25) return actions.find((a) => a.kind === 'pass' || a.kind === 'skip')!
+    const stop = actions.find((a) => a.kind === 'pass' || a.kind === 'skip')
+    if (stop && (moves.length === 0 || random() < 0.25)) return stop
     return randomItem(moves, random)
   },
 }
@@ -240,7 +264,8 @@ export const simpleBot: Bot = {
   about: 'Tries every move it may make and keeps the one that leaves it best off. Looks one move ahead.',
   pick(ctx, table, actions) {
     const player = table.play!.active
-    if (waitingFor(table)) return best(ctx, table, player, actions).action
+    // A question that must be answered (a card to pick, cards to discard).
+    if (waitingFor(table) || !actions.some((a) => a.kind === 'pass')) return best(ctx, table, player, actions).action
     const now = score(ctx, table, player)
     let top: { action: BotAction; value: number } = { action: { kind: 'pass' }, value: now + 0.01 }
     for (const action of actions) {

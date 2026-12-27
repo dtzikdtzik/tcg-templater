@@ -423,7 +423,15 @@ export const HELP_TOPICS: HelpTopic[] = [
             fields that hold numbers like Attack or Health. A stat marked <em>Destroyed at 0</em> sends the card to the
             discard pile when damage brings it to 0.</li>
           <li><strong>Limits</strong> (hand size, draws and plays per turn) only cause warnings. 0 means no limit.</li>
-          <li><strong>At the start of a game</strong> is what every player does once, like “draw 5 cards”.</li>
+          <li><strong>At the start of a game</strong> is what every player does once, like “draw 5 cards”. Under
+            Players, <em>Extra for…</em> adds effects for one player only, for example to make up for going second.</li>
+          <li><strong>Attacking and winning:</strong> tick <em>Cards attack</em> and pick which stat attacks, which
+            takes the damage and which resource a hit on a player takes (usually Life). Optional glossary keywords add
+            Guard (must be attacked first), Flying (ignores Guard; only flyers attack it) and Swift (attacks the turn
+            it's played). Pick the resource that makes a player lose at 0, and whether drawing from an empty deck
+            loses too. The last player left wins.</li>
+          <li>A <strong>Set a resource</strong> effect can copy another resource, like “set your Mana to your
+            Crystals”: that's how Mana refills each turn.</li>
         </ul>
         <h3>Turns and phases</h3>
         <p>
@@ -453,6 +461,9 @@ export const HELP_TOPICS: HelpTopic[] = [
             out.</li>
           <li>Select a card on the table to see its stats and abilities on the right. <strong>Use</strong> sets off an
             ability you use yourself.</li>
+          <li>With attacking set up, a selected card also has <strong>⚔ Attack</strong> buttons: hit the opponent, or
+            pick one of their cards to fight. A card can't attack the turn it's played (unless it's Swift), and
+            attacking taps it.</li>
           <li>The <strong>Log</strong> lists everything that happened. Undo works for all of it.</li>
         </ul>
         <h3>Bots</h3>
@@ -463,9 +474,13 @@ export const HELP_TOPICS: HelpTopic[] = [
           <li><strong>Simple</strong> tries every move it may make and keeps the one that leaves it best off.{' '}
             <strong>Random</strong> makes any allowed move. Two bots can play each other: untick <em>Plays on its
             own</em> to pause them.</li>
-          <li>Bots follow your rules strictly: they only play cards they can pay for, stay within your limits and use
-            each ability once a turn. They can't see your plans and don't look ahead, so they're a test partner, not a
-            strong opponent.</li>
+          <li>Bots follow your rules strictly: they only play cards they can pay for, stay within your limits, use
+            each ability once a turn, attack only where allowed and discard down to the hand limit. Their hand stays
+            hidden. They play to win, but only look one move ahead, so they're a test partner, not a strong
+            opponent.</li>
+          <li><strong>Worth to bots</strong> (Resources) tells a bot how much one of each resource matters to it.</li>
+          <li>To see it all working, start a new project from the <strong>Ember &amp; Tide</strong> sample: a small,
+            complete game you can play against a bot right away.</li>
         </ul>
         <p className="help-note">
           This is a starting set of building blocks. Abilities that need anything else (searching a deck, choosing

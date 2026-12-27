@@ -2,6 +2,7 @@ import { blankTemplate, starterTemplate } from '../editor/elements'
 import { TEMPLATE_VERSION } from '../editor/storage'
 import type { CardElement, FieldKind, ImageElement, ImageFit, TextElement } from '../editor/types'
 import { newCardId } from './cards'
+import { emberAndTide } from './emberAndTide'
 import type { Project } from './types'
 
 // Ready-made projects to start from: a template plus a few example cards.
@@ -396,4 +397,6 @@ export const SAMPLE_PROJECTS: SampleProject[] = [
     create: cartoon },
   { name: 'Minimalist', description: 'Clean and sleek with one orange accent. A dark frame is in the library too.',
     create: minimal },
+  { name: 'Ember & Tide (playable game)', description: 'A small, complete example game on the Gilded Arcana cards: two decks, rules, abilities and a bot to play against on the Table.',
+    create: () => emberAndTide(gilded()) },
 ]

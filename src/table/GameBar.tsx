@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { botFor, playBotTurn } from '../game/bots'
 import { describeEffect } from '../game/describe'
 import {
-  changeResource, dismissWarnings, endTurn, type GameContext, nextPhase, phaseName, playerName, skipChoice, startGame,
-  stopGame, waitingFor,
+  changeResource, dismissWarnings, endTurn, type GameContext, isOver, nextPhase, phaseName, playerName, skipChoice,
+  startGame, stopGame, waitingFor,
 } from '../game/engine'
 import type { TableState } from './model'
 
@@ -19,7 +19,8 @@ type Props = {
 export function GameBar({ ctx, table, changeTable }: Props) {
   const play = table.play
   const { game } = ctx
-  const bot = play ? botFor(ctx, play.active) : undefined
+  const over = !!table.play && isOver(table)
+  const bot = play && !over ? botFor(ctx, play.active) : undefined
   const [autoBots, setAutoBots] = useState(true)
 
   // When the turn passes to a bot, it plays on its own after a moment. Only
@@ -80,10 +81,13 @@ export function GameBar({ ctx, table, changeTable }: Props) {
           ))}
         </ol>
         <span className="game-bar-buttons">
-          <button type="button" className="primary" onClick={() => changeTable((t) => nextPhase(ctx, t))}>
+          {over && (
+            <button type="button" className="primary" onClick={() => changeTable((t) => startGame(ctx, t))}>▶ Play again</button>
+          )}
+          {!over && <button type="button" className="primary" onClick={() => changeTable((t) => nextPhase(ctx, t))}>
             {play.phase + 1 < game.phases.length ? `Next: ${phaseName(ctx, play.phase + 1)} ▸` : 'End turn ▸'}
-          </button>
-          {play.phase + 1 < game.phases.length && (
+          </button>}
+          {!over && play.phase + 1 < game.phases.length && (
             <button type="button" onClick={() => changeTable((t) => endTurn(ctx, t))}>End turn</button>
           )}
           <button type="button" onClick={() => changeTable(stopGame)} title="Stops the game; the cards stay where they are">
@@ -91,6 +95,13 @@ export function GameBar({ ctx, table, changeTable }: Props) {
           </button>
         </span>
       </div>
+
+      {over && (
+        <div className="game-bar-row game-over" role="status">
+          🏆 <strong>{playerName(ctx, play.winner!)} wins!</strong>
+          <span className="hint">Undo goes back to before the last move.</span>
+        </div>
+      )}
 
       {bot && (
         <div className="game-bar-row game-bot">
