@@ -232,7 +232,7 @@ export function endTurn(ctx: GameContext, table: TableState): TableState {
   t = switchHand(t, play.active, next)
   // Warnings about the turn that ended stay visible for a moment.
   const warnings = playOf(t).warnings
-  t = withPlay(t, (p) => ({ active: next, turn: p.turn + 1, draws: 0, plays: 0 }))
+  t = withPlay(t, (p) => ({ active: next, turn: p.turn + 1, draws: 0, plays: 0, used: [] }))
   t = enterPhase(ctx, t, 0)
   return withPlay(t, (p) => ({ warnings: [...warnings, ...p.warnings].slice(-WARNING_COUNT) }))
 }
@@ -293,6 +293,7 @@ export function activate(ctx: GameContext, table: TableState, copyId: string, ab
     t = changePiece(t, copyId, { tapped: true })
   }
   if (ability.cost > 0 && ability.costResource) t = pay(ctx, t, player, ability.costResource, ability.cost, name)
+  t = withPlay(t, (p) => ({ used: [...(p.used ?? []), `${copyId}:${ability.id}`] }))
   t = log(t, `${name}: used an ability.`)
   return runJobs(ctx, t, ability.effects.map((effect) => ({ effect, source: { copyId, name, player } })))
 }

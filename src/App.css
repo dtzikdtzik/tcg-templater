@@ -3123,3 +3123,17 @@ ol.rules-toc button::before {
     font-size: 11px;
   }
 }
+
+/* A bot's turn (game/bots.ts). */
+.game-bot {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #dfeaf7;
+  color: #12304f;
+}
+
+.game-bot-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

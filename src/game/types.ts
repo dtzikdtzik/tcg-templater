@@ -52,6 +52,9 @@ export type Player = {
   // destroyed. Empty means "the first deck / the first face-up pile".
   deckId?: string
   discardId?: string
+  // Who plays this seat: a person (empty) or one of the bots in game/bots.ts,
+  // by its id, like "simple".
+  bot?: string
 }
 
 // Something players have an amount of, like Life, Mana or Gold.
@@ -118,4 +121,7 @@ export type PlayState = {
   // Effects still to happen. When the first one needs you to pick a card,
   // the table waits for a click.
   queue: Job[]
+  // Abilities used this turn, as "copy id:ability id". Bots use it so they
+  // don't press the same free button forever.
+  used?: string[]
 }
