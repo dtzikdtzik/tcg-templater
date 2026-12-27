@@ -1,3 +1,4 @@
+import { SAMPLE_CREDITS } from './sampleCredits'
 import type { Asset, AssetCategory } from './types'
 
 // `import.meta.glob` is a Vite feature: it finds every file matching the
@@ -23,6 +24,7 @@ const STYLES: Record<string, string> = {
   anime: 'Cozy Anime',
   cartoon: 'Cartoon',
   minimal: 'Minimalist',
+  naturalist: 'Naturalist',
 }
 
 // The order groups are listed in: Basic first, then the styles above.
@@ -35,15 +37,17 @@ export const BUILT_IN_ASSETS: Asset[] = Object.entries(files).map(([path, url]) 
   const file = rest.pop()!
   const style = rest[0]
   const base = file.replace(/\.\w+$/, '')
+  const id = style ? `builtin:${folder}/${style}/${base}` : `builtin:${folder}/${base}`
   return {
-    id: style ? `builtin:${folder}/${style}/${base}` : `builtin:${folder}/${base}`,
+    id,
     name: titleCase(base),
     category: folder as AssetCategory,
     src: url,
     builtIn: true,
     group: style ? (STYLES[style] ?? titleCase(style)) : 'Basic',
-    // The samples were drawn for this app, so they are yours to use.
-    credit: { author: 'TCG Templater samples', license: 'own' },
+    // Most samples were drawn for this app, so they are yours to use. The
+    // few that weren't (like the public domain Naturalist art) say so.
+    credit: SAMPLE_CREDITS[id] ?? { author: 'TCG Templater samples', license: 'own' },
   }
 })
 

@@ -374,6 +374,70 @@ function minimal(): Project {
   ), { background: '#f7f7f5' })
 }
 
+// ----- 10. Naturalist: a field guide in public domain art -----
+// Unlike the other samples, the art isn't drawn for the app: it is cropped
+// from Ernst Haeckel's 1904 plates, which are public domain (see
+// library/sampleCredits.ts). The frame and habitat icons are the app's own.
+
+function naturalist(): Project {
+  const ink = '#3b2c1e'
+  const paper = '#f1e8d4'
+  const serif: Partial<TextElement> = { fontFamily: 'Georgia', fill: ink, align: 'center' }
+  const stat: Partial<TextElement> = { ...serif, bold: true, fontSize: 10, fill: paper }
+  const art = (name: string) => `builtin:art/naturalist/${name}`
+  const icon = (name: string) => `builtin:icons/naturalist/${name}`
+  return project('Naturalist', [
+    image('el-art', 'Art', [4.8, 12.8, 53.4, 40.2], art('hummingbirds'), 'cover', field('Art', 'image')),
+    image('el-frame', 'Frame', [0, 0, 63, 88], 'builtin:frames/naturalist/specimen-frame', 'stretch', FRAME),
+    image('el-habitat', 'Habitat', [5.2, 4.4, 5.2, 5.6], icon('feather'), 'contain', field('Habitat', 'image')),
+    text('el-cost', 'Cost', [51.4, 3.4, 7.6, 7.6], '2', { ...serif, bold: true, fontSize: 13, fill: paper,
+      ...field('Cost', 'number') }),
+    text('el-name', 'Card name', [13, 3.2, 37, 4.8], 'Name', { ...serif, bold: true, fontSize: 7.4, uppercase: true,
+      letterSpacing: 0.25, shrinkToFit: true, ...field('Name', 'text') }),
+    text('el-latin', 'Latin name', [13, 7.8, 37, 3.2], '', { ...serif, italic: true, fontSize: 5.4,
+      ...field('Latin name', 'text') }),
+    text('el-type', 'Type line', [19.6, 54.6, 23.8, 4], 'Creature', { ...serif, bold: true, fontSize: 4.4,
+      uppercase: true, letterSpacing: 0.2, shrinkToFit: true, ...field('Type', 'text') }),
+    text('el-rules', 'Rules text', [6.6, 60.2, 49.8, 16], 'Rules', { ...serif, fontSize: 6.4, lineHeight: 1.3, shrinkToFit: true,
+      ...field('Rules', 'text') }),
+    text('el-plate', 'Plate', [16, 78.4, 31, 3], '', { ...serif, italic: true, fontSize: 3.8, fill: '#6b5a44',
+      ...field('Plate', 'text') }),
+    text('el-strength', 'Strength', [5.4, 79, 9.8, 5.6], '1', { ...stat, ...field('Strength', 'number') }),
+    text('el-hardiness', 'Hardiness', [48, 79, 9.8, 5.6], '1', { ...stat, ...field('Hardiness', 'number') }),
+  ], cards(
+    { art: art('hummingbirds'), habitat: icon('feather'), name: 'Hummingbirds', latin: 'Trochilidae', cost: '2',
+      type: 'Creature · Air', strength: '1', hardiness: '1', plate: 'after E. Haeckel, 1904 · plate 99',
+      rules: '**Hover.** Can\'t be blocked by {Leaf} creatures.\nWhen you play a flora card, draw a card.\n*Quick as a thought, bright as a gem.*' },
+    { art: art('tree-frogs'), habitat: icon('leaf'), name: 'Painted Tree Frogs', latin: 'Batrachia', cost: '1',
+      type: 'Creature · Land', strength: '1', hardiness: '2', plate: 'after E. Haeckel, 1904 · plate 68',
+      rules: '**Amphibious.** Counts as both {Leaf} and {Wave}.\nAfter rain, gain +1 Strength until your next turn.' },
+    { art: art('bats'), habitat: icon('moon'), name: 'Leaf-nosed Bats', latin: 'Chiroptera', cost: '3',
+      type: 'Creature · Night', strength: '2', hardiness: '2', plate: 'after E. Haeckel, 1904 · plate 67',
+      rules: '**Echolocation.** {Moon} At night, look at an opponent\'s hand.\nCan block {Feather} creatures.' },
+    { art: art('octopus'), habitat: icon('wave'), name: 'Reef Octopus', latin: 'Gamochonia', cost: '4',
+      type: 'Creature · Sea', strength: '3', hardiness: '3', plate: 'after E. Haeckel, 1904 · plate 54',
+      rules: '**Ink cloud.** Once per turn, cancel an attack against a {Wave} creature.\n*Eight arms, and every one of them busy.*' },
+    { art: art('pitcher-plants'), habitat: icon('leaf'), name: 'Pitcher Plants', latin: 'Nepenthaceae', cost: '2',
+      type: 'Flora · Carnivorous', strength: '0', hardiness: '4', plate: 'after E. Haeckel, 1904 · plate 62',
+      rules: 'When a {Feather} creature with 1 Strength attacks, it falls in: destroy it.\nCan\'t attack.' },
+    { art: art('mushrooms'), habitat: icon('spore'), name: 'Toadstool Ring', latin: 'Basimycetes', cost: '1',
+      type: 'Fungus', strength: '0', hardiness: '2', plate: 'after E. Haeckel, 1904 · plate 63',
+      rules: 'At the start of your turn, put a {Spore} here.\nRemove three {Spore}: return a creature from your discard pile.' },
+    { art: art('sea-anemones'), habitat: icon('wave'), name: 'Sea Anemones', latin: 'Actiniae', cost: '2',
+      type: 'Creature · Sea', strength: '1', hardiness: '3', plate: 'after E. Haeckel, 1904 · plate 49',
+      rules: '**Sting.** Creatures that attack this take 1 damage.\nYour {Wave} creatures get +0/+1.' },
+    { art: art('tortoises'), habitat: icon('leaf'), name: 'Old Tortoise', latin: 'Chelonia', cost: '5',
+      type: 'Creature · Land', strength: '2', hardiness: '6', plate: 'after E. Haeckel, 1904 · plate 89',
+      rules: '**Shell.** Takes 1 less damage from everything.\n*It has seen a hundred winters, and plans to see more.*' },
+    { art: art('lizards'), habitat: icon('leaf'), name: 'Sun Lizards', latin: 'Lacertilia', cost: '2',
+      type: 'Creature · Land', strength: '2', hardiness: '1', plate: 'after E. Haeckel, 1904 · plate 79',
+      rules: '**Bask.** If you didn\'t attack last turn, +2 Strength.\nWhen destroyed, return it to your hand once per game.' },
+    { art: art('ammonites'), habitat: icon('shell'), name: 'Ammonite Bed', latin: 'Ammonitida', cost: '3',
+      type: 'Fossil', strength: '–', hardiness: '–', plate: 'after E. Haeckel, 1904 · plate 44',
+      rules: '**Ancient.** Stays in play forever.\nOnce per turn, look at the top card of your deck. You may put it at the bottom.' },
+  ), { background: '#f1e8d4' })
+}
+
 export const SAMPLE_PROJECTS: SampleProject[] = [
   { name: 'Blank', description: 'An empty card to design from scratch.',
     create: () => ({ template: blankTemplate(), cards: [] }) },
@@ -397,6 +461,8 @@ export const SAMPLE_PROJECTS: SampleProject[] = [
     create: cartoon },
   { name: 'Minimalist', description: 'Clean and sleek with one orange accent. A dark frame is in the library too.',
     create: minimal },
+  { name: 'Naturalist', description: 'A field guide of creatures and plants, with public domain art from Ernst Haeckel\'s 1904 plates.',
+    create: naturalist },
   { name: 'Ember & Tide (playable game)', description: 'A small, complete example game on the Gilded Arcana cards: two decks, rules, abilities and a bot to play against on the Table.',
     create: () => emberAndTide(gilded()) },
 ]

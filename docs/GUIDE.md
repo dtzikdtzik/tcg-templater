@@ -882,3 +882,32 @@ This is groundwork on purpose. A really good bot needs to know what *winning* me
 2. Give Shieldbearer 1 more Defense (Cards tab) and play a few games. Is Tide better now?
 3. Add a new keyword to the glossary, like "Rally" ("when played, draw a card"), give it that ability on the Game tab's keyword page, and write it on a few cards.
 4. Harder: design a third deck with the Gilded frames and add it to the Table as a new deck. Pick it for one player on the Game tab.
+
+## Step 22: Public domain art (the Naturalist sample)
+
+A new sample project, **Naturalist**, shows what a game can look like with no art budget: a field guide of creatures and plants, illustrated with plates from Ernst Haeckel's *Kunstformen der Natur* (Art Forms in Nature, 1904). Haeckel died in 1919, so the plates are **public domain**: copyright has run out, and anyone may use, crop and sell them. The frame and the habitat icons were drawn for the app.
+
+- Pick **New… → Naturalist** to try it. Ten cards, each with a cropped plate, a Latin name and a small "after E. Haeckel, 1904 · plate 99" line.
+- The art's © form already says where each picture came from: Ernst Haeckel, the Wikimedia Commons page, and the new licence **Public domain (copyright expired)**. **Credits…** lists them under "No credit needed", though crediting old artists is a nice gesture.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/library/samples/art/naturalist/` | Ten crops of Haeckel plates, as JPGs (photos and scans compress far better as JPG than PNG). |
+| `src/library/samples/frames/naturalist/`, `icons/naturalist/` | The specimen-card frame and six habitat icons ({Wave}, {Leaf}, {Feather}, {Moon}, {Spore}, {Shell}). |
+| `src/library/sampleCredits.ts` | Credit details for the few built-in samples the app didn't draw, by asset id. |
+| `src/library/builtins.ts` | Looks each sample up in `SAMPLE_CREDITS`, and falls back to "my own work". |
+| `src/library/licenses.ts` | The new `public-domain` licence. |
+| `src/project/samples.ts` | The Naturalist project. |
+
+### Ideas worth knowing
+
+**CC0 and public domain are not the same thing.** CC0 is a creator *giving up* their rights. Public domain by age means the rights *ran out*. Both let you do anything, but the dates differ by country: in the US, works published over 95 years ago; in the EU and UK, 70 years after the artist died. Haeckel passes both.
+
+**Check every file, even on a good site.** One of the Haeckel files on Wikimedia Commons, "Haeckel Discomedusae.jpg", is a modern *photo* of a print, shared under CC BY 2.0, not the public domain scan. The page for each file says which it is.
+
+### Try this yourself
+
+1. In `samples.ts`, change a card's `plate` line, or swap two cards' `art`, and open the sample again.
+2. Find another Haeckel plate on Wikimedia Commons, crop it to a 4:3 shape, drop it into `samples/art/naturalist/`, and add its credit to `sampleCredits.ts`.
