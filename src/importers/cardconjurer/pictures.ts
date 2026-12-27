@@ -187,7 +187,12 @@ export class AssetBag {
   add(name: string, category: AssetCategory, src: string, extra: Partial<Asset> = {}): string {
     const known = this.bySrc.get(src)
     if (known) return known
-    const asset: Asset = { id: newAssetId(), name, category, src, builtIn: false, group: this.group, ...extra }
+    const asset: Asset = { id: newAssetId(), name, category, src, builtIn: false, group: this.group,
+      // Card Conjurer's frames and symbols mostly copy Magic: The Gathering's,
+      // which belong to Wizards of the Coast.
+      credit: { sourceUrl: 'https://cardconjurer.app', license: 'unknown',
+        note: 'Imported from Card Conjurer. Likely Wizards of the Coast trade dress: private use only.' },
+      ...extra }
     this.added.push(asset)
     this.bySrc.set(src, asset.id)
     this.noteCode(asset)

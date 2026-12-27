@@ -803,3 +803,42 @@ This is groundwork on purpose. A really good bot needs to know what *winning* me
 2. In `randomBot`, change how often it passes (the `0.25`).
 3. Set both players to bots, start a game and watch them play each other. Untick **Plays on its own** to pause.
 4. Harder: write a third bot, "Big spender", that always plays the most expensive card it can (look at `costOf` in `engine.ts`), and add it to `BOTS`. It appears in the menu by itself.
+
+## Step 20: Credits and licences for your pictures
+
+![The Credits list](credits.png)
+
+### What you can do now
+
+- Every uploaded picture has a **©** button (hover it in Design › Assets). It opens a small form: who made the picture, the link where you found it, its **licence** (CC0, CC BY, CC BY-SA, CC BY-ND, CC BY-NC, Open Font License, bought, permission, your own work, or "not known yet"), the Creative Commons version, and a note. Under the licence, one line says what it asks of you, with a link to the official text.
+- **Credits…** in the top bar (or © next to Upload…) lists the pictures this project uses, or the whole library, in three groups: "check before you sell or share", "must be credited" and "no credit needed".
+- **Copy** gives the credit lines as text; **Put in rulebook** writes them into a *Credits* chapter on the Rules tab.
+- Two new Instructions pages: "Credits and licences for your pictures" (how to use it) and, under Design advice, "Finding assets, and what licences mean" (where to find free art, and what CC0, BY, SA, ND and NC mean, with links to the official sources).
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/library/licenses.ts` | The list of licences: a label, a one-line summary, whether credit is needed, whether selling is fine, and the official link. |
+| `src/library/credits.ts` | Sorts pictures into the three groups and writes a credit line for each. |
+| `src/library/types.ts` | `Asset` gets an optional `credit` (author, source link, licence, version, note). |
+| `src/project/usedAssets.ts` | Finds every picture a project uses. Moved out of `storage.ts`, which uses it to pack pictures into saved files. |
+| `src/panels/CreditDialog.tsx` | The © form for one picture. |
+| `src/panels/CreditsDialog.tsx` | The Credits list. |
+| `src/panels/AssetGrid.tsx`, `AssetsPanel.tsx` | The © buttons. A dashed © means nothing is filled in yet. |
+| `src/library/builtins.ts`, `src/designer/AssetDesigner.tsx`, `src/importers/cardconjurer/pictures.ts` | Built-in samples and your own drawings start as "my own work"; Card Conjurer imports start as "not known yet". |
+| `src/App.tsx`, `App.css`, `src/help/topics.tsx` | Wiring, styles and the two Instructions pages. |
+
+### Ideas worth knowing
+
+**Optional fields keep old files working.** `credit` is optional (`credit?:`), and so is everything inside it. Libraries and project files from before this step simply have no credit, and the app treats that as "not known yet". No version bump, no conversion.
+
+**One list, many uses.** The licence facts live in one array, `LICENSES`. The form's drop-down, the summaries, the grouping and the credit lines all read from it, so adding a licence means adding one entry.
+
+**Two dialogs at once.** Clicking ✎ in the Credits list opens the © form on top of it. Both are `<dialog>`s opened with `showModal()`, and the browser stacks the newer one on top, so this needs no extra code.
+
+### Try this yourself
+
+1. In `licenses.ts`, change the summary of CC BY-ND to your own words, and see it in the © form.
+2. In `credits.ts`, change `creditLine()` so the licence comes before the source.
+3. Add a licence: Apache 2.0, used by a few Google Fonts. Add `'apache'` to `LicenseId` and an entry to `LICENSES` with the link `https://www.apache.org/licenses/LICENSE-2.0`.

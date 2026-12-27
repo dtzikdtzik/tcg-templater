@@ -1,5 +1,7 @@
 // An asset is a picture you can place on cards: an icon, a frame, artwork...
 // 'art' holds the sample illustrations; your own pictures go in 'uploads'.
+import type { LicenseId } from './licenses'
+
 export type AssetCategory = 'icons' | 'frames' | 'art' | 'uploads'
 
 export type Asset = {
@@ -19,4 +21,19 @@ export type Asset = {
   code?: string
   // Built-in samples are grouped by art style, like "Gilded Arcana".
   group?: string
+  // Where the picture came from and what you may do with it, for the
+  // Credits list. Every part is optional; fill in what you know.
+  credit?: AssetCredit
+}
+
+export type AssetCredit = {
+  // Who made it: an artist's name, or a site like "Kenney".
+  author?: string
+  // The page you got it from, so you can check the terms again later.
+  sourceUrl?: string
+  license?: LicenseId
+  // For Creative Commons licences: which version, like "4.0" or "3.0".
+  licenseVersion?: string
+  // Anything else worth remembering: "recoloured", "bought 2026-05", ...
+  note?: string
 }

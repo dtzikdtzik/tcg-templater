@@ -443,6 +443,12 @@ button.danger {
   opacity: 1;
 }
 
+/* A © with no licence filled in yet: a gentle reminder. */
+.asset-actions button.needs-credit {
+  color: var(--muted);
+  border-style: dashed;
+}
+
 /* The picture chooser in the Properties panel scrolls on its own. */
 .picker {
   max-height: 200px;
@@ -1202,6 +1208,107 @@ kbd {
 
 .import-dialog {
   width: min(640px, calc(100vw - 32px));
+}
+
+.credit-dialog {
+  width: min(520px, calc(100vw - 32px));
+}
+
+.credit-preview {
+  display: block;
+  max-width: 120px;
+  max-height: 80px;
+  margin: 8px auto;
+  object-fit: contain;
+}
+
+.credit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.credit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.credit-form input,
+.credit-form select {
+  color: var(--text);
+}
+
+.credit-summary {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+  font-size: 13px;
+}
+
+/* Green-ish for "fine to sell", amber for "check", red for "no". The words
+   say the same, so this never relies on colour alone. */
+.credit-summary.commercial-yes { border-left-color: #4f9a5c; }
+.credit-summary.commercial-check { border-left-color: #c9962e; }
+.credit-summary.commercial-no { border-left-color: #b8564a; }
+
+.credits-dialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.credits-scope {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0 4px;
+}
+
+.credits-group h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
+.credits-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits-group li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.credits-group li img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.credits-line {
+  flex: 1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.credits-line small {
+  display: block;
+  color: var(--muted);
+}
+
+.credits-check h3::before {
+  content: '⚠ ';
+}
+
+.credits-text {
+  width: 100%;
+  box-sizing: border-box;
+  font: 12px/1.4 ui-monospace, monospace;
 }
 
 .import-kinds {

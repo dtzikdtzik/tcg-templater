@@ -1,6 +1,6 @@
 import { parseTemplate, TEMPLATE_VERSION } from '../editor/storage'
 import type { Asset } from '../library/types'
-import { iconsInText } from '../render/icons'
+import { usedAssetIds } from './usedAssets'
 import { parseGame } from '../game/defaults'
 import { parseTable } from '../table/model'
 import type { Project } from './types'
@@ -53,19 +53,7 @@ export function parseProject(text: string): LoadedProject {
 // template, any card or the rules use (as pictures, or as icons in text), so
 // the file works on another computer.
 export function downloadProject(project: Project, library: Map<string, Asset>) {
-  const used = new Set<string>()
-  for (const el of project.template.elements) {
-    if (el.type === 'image') {
-      used.add(el.assetId)
-      for (const card of project.cards) used.add(card.values[el.id] ?? '')
-    }
-    if (el.type === 'text') {
-      const texts = [el.text, ...project.cards.map((card) => card.values[el.id] ?? '')]
-      for (const text of texts) iconsInText(text, library).forEach((id) => used.add(id))
-    }
-  }
-  const rulesTexts = [...(project.rules ?? []), ...(project.glossary ?? [])].map((r) => r.text)
-  for (const text of rulesTexts) iconsInText(text, library).forEach((id) => used.add(id))
+  const used = usedAssetIds(project, library)
   const assets = [...used].map((id) => library.get(id)).filter((a) => a && !a.builtIn)
   const { template, cards, rules, glossary, notes, table, game } = project
   const file = { version: TEMPLATE_VERSION, template, cards, rules, glossary, notes, table, game, assets }

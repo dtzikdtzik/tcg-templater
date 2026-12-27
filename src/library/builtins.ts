@@ -42,6 +42,8 @@ export const BUILT_IN_ASSETS: Asset[] = Object.entries(files).map(([path, url]) 
     src: url,
     builtIn: true,
     group: style ? (STYLES[style] ?? titleCase(style)) : 'Basic',
+    // The samples were drawn for this app, so they are yours to use.
+    credit: { author: 'TCG Templater samples', license: 'own' },
   }
 })
 

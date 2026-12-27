@@ -14,6 +14,8 @@ type Props = {
   onDelete: (asset: Asset) => void
   onEditDesign: (asset: Asset) => void
   onSetCode: (asset: Asset) => void
+  onCredit: (asset: Asset) => void
+  onShowCredits: () => void
 }
 
 const SECTIONS: { category: AssetCategory; title: string }[] = [
@@ -25,7 +27,7 @@ const SECTIONS: { category: AssetCategory; title: string }[] = [
 
 // The asset library: search, upload, and click or drag a picture onto the card.
 export function AssetsPanel(props: Props) {
-  const { assets, onAdd, onImport, onPickFiles, onRename, onDelete, onEditDesign, onSetCode } = props
+  const { assets, onAdd, onImport, onPickFiles, onRename, onDelete, onEditDesign, onSetCode, onCredit, onShowCredits } = props
   const [search, setSearch] = useState('')
   const [dragOver, setDragOver] = useState(false)
   const query = search.trim().toLowerCase()
@@ -62,10 +64,11 @@ export function AssetsPanel(props: Props) {
       <div className="assets-header">
         <input type="search" placeholder="Search assets" value={search} onChange={(e) => setSearch(e.target.value)} />
         <button type="button" onClick={onPickFiles}>Upload…</button>
+        <button type="button" onClick={onShowCredits} title="Who made your pictures, and their licences">©</button>
       </div>
       <p className="hint">
         Click to add to the card, or drag it there. Drop image files here to upload. Make your own in the Asset
-        designer tab.
+        designer tab. Use © on a picture to note who made it and its licence.
       </p>
       {!searching && allKeys.length > 0 && (
         <button type="button" className="fold-all" onClick={() => collapsed.setAll(allKeys, anyOpen)}>
@@ -83,7 +86,7 @@ export function AssetsPanel(props: Props) {
               onToggle={() => collapsed.toggle(category)} />
             {open && (
               <GroupedAssetGrid assets={inSection} onPick={onAdd} onRename={onRename} onDelete={onDelete}
-                onEditDesign={onEditDesign} onSetCode={onSetCode}
+                onEditDesign={onEditDesign} onSetCode={onSetCode} onCredit={onCredit}
                 collapse={{ prefix: category, state: collapsed, forceOpen: searching }} />
             )}
           </section>
