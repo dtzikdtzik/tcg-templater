@@ -762,3 +762,44 @@ This guide (GUIDE.md) is about how the code works. The in-app Instructions are a
 2. In `describe.ts`, change the wording of a trigger in `TRIGGER_LABELS`.
 3. On the Game tab, give a keyword like "Haste" the ability "When played: untap this card", then play a card with that keyword.
 4. Harder: add a new effect kind, `mill` ("put the top N cards of your deck into your discard pile"). Add it to `Effect` in `types.ts`, then follow TypeScript's complaints: `EFFECT_LABELS` and `describeEffect` in `describe.ts`, `defaultEffect` in `defaults.ts`, the settings and `OTHER_KINDS` in `EffectsEditor.tsx`, and a `case` in `apply()` in `engine.ts`.
+
+## Step 19: Bot opponents (the groundwork)
+
+![A bot's turn on the Table](bots.png)
+
+### What you can do now
+
+- On the Game tab, each player has a **Played by** menu: a person, or a bot.
+- On the Table, a bot plays its turn on its own a moment after the turn passes to it (untick **Plays on its own** to stop that), or when you press **Play its turn**. Its cards go into its own strip of the first zone. One Undo takes the whole bot turn back.
+- Two bots: **Simple** tries every move and keeps the best one; **Random** makes any move the rules allow. Two bots can play each other, which is handy for watching how your game flows.
+- Bots follow your rules strictly (a person only gets warnings): they only play cards they can pay for, stay within the plays-per-turn limit and use each ability once a turn.
+
+This is groundwork on purpose. A really good bot needs to know what *winning* means in your game and what's worth more than what, and that's best decided with a concrete game in hand.
+
+### The new and changed files
+
+| File | What it does |
+| --- | --- |
+| `src/game/bots.ts` | Everything about bots: the list of moves a player may make (`legalActions`), doing one (`applyAction`), playing a whole turn (`playBotTurn`), scoring a position (`score`) and the two bots. |
+| `src/game/types.ts` | A player can have a `bot`; the running game remembers which abilities were used this turn (`used`). |
+| `src/game/engine.ts` | `activate()` records the ability in `used`; `endTurn()` clears it. |
+| `src/game/GameView.tsx` | The **Played by** menu. |
+| `src/table/GameBar.tsx` | The bot's row in the bar, and starting a bot's turn on its own. |
+| `src/App.css`, `src/help/topics.tsx` | Styles for the bot row, and a "Bots" part on the Instructions page about the Game tab. |
+
+### Ideas worth knowing
+
+**The referee and the player are different code.** The engine (`engine.ts`) knows the rules and does the bookkeeping; a bot only *decides*. `legalActions()` hands the bot a menu of moves, the bot's `pick()` returns one, and `applyAction()` carries it out with the very same functions your clicks use. So a bot can't do anything a person couldn't, and a new bot is just a new `pick`.
+
+**Trying moves for free.** The engine's functions never change the table they're given; they return a changed copy. That's what makes the Simple bot possible: it plays every move on a copy, looks at the result, and throws the copies away. If an effect then asks for a card ("deal 2 damage to a card you choose"), `settle()` picks the best card too, so the bot sees the whole result of the move.
+
+**A score is an opinion.** `score()` turns a table into one number: your resources, cards and stats minus your opponents'. The `Weights` say what each thing is worth (a card in hand is half a point, each point of Mana half a point...). Those numbers are guesses that suit "typical" games. A real game will want its own, and probably a sense of winning: that's the first thing to add once there's a concrete game.
+
+**Effects keyed on the turn, not on renders.** `GameBar` starts a bot when the turn number goes *up*, not whenever the bar re-draws. That way an Undo back into the bot's turn doesn't make it play again straight away, and you can keep undoing your own moves.
+
+### Try this yourself
+
+1. In `DEFAULT_WEIGHTS` in `bots.ts`, make `cardInHand` worth 2 and watch the Simple bot hold on to its cards.
+2. In `randomBot`, change how often it passes (the `0.25`).
+3. Set both players to bots, start a game and watch them play each other. Untick **Plays on its own** to pause.
+4. Harder: write a third bot, "Big spender", that always plays the most expensive card it can (look at `costOf` in `engine.ts`), and add it to `BOTS`. It appears in the menu by itself.

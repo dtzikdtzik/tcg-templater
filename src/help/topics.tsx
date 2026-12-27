@@ -411,6 +411,18 @@ export const HELP_TOPICS: HelpTopic[] = [
             ability you use yourself.</li>
           <li>The <strong>Log</strong> lists everything that happened. Undo works for all of it.</li>
         </ul>
+        <h3>Bots</h3>
+        <ul>
+          <li>On the Game tab, set a player's <strong>Played by</strong> to a bot. On the Table, when its turn comes,
+            it plays on its own after a moment, or press <strong>Play its turn</strong>. One Undo takes a whole bot turn
+            back.</li>
+          <li><strong>Simple</strong> tries every move it may make and keeps the one that leaves it best off.{' '}
+            <strong>Random</strong> makes any allowed move. Two bots can play each other: untick <em>Plays on its
+            own</em> to pause them.</li>
+          <li>Bots follow your rules strictly: they only play cards they can pay for, stay within your limits and use
+            each ability once a turn. They can't see your plans and don't look ahead, so they're a test partner, not a
+            strong opponent.</li>
+        </ul>
         <p className="help-note">
           This is a starting set of building blocks. Abilities that need anything else (searching a deck, choosing
           between options, reacting to an opponent) you still play by hand, and the table is happy to let you.

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cardTitle, fieldElements } from '../project/cards'
 import type { Project } from '../project/types'
 import { newId } from '../rules/model'
+import { BOTS } from './bots'
 import { newAbility, starterGame } from './defaults'
 import { describeAbility, TRIGGER_LABELS } from './describe'
 import { EffectsEditor } from './EffectsEditor'
@@ -147,12 +148,20 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
         <h3>Players</h3>
         {decks.length === 0 && <p className="hint">Set up the Table first to choose each player's deck.</p>}
         <table className="game-table">
-          <thead><tr><th>Name</th><th>Draws from</th><th>Discards to</th><th /></tr></thead>
+          <thead><tr><th>Name</th><th>Played by</th><th>Draws from</th><th>Discards to</th><th /></tr></thead>
           <tbody>
             {game.players.map((player) => (
               <tr key={player.id}>
                 <td><input value={player.name} aria-label="Player name"
                   onChange={(e) => change((g) => ({ ...g, players: list(g.players, player.id, { name: e.target.value }) }), `player:${player.id}`)} /></td>
+                <td>
+                  <select value={player.bot ?? ''} aria-label="Played by"
+                    title={BOTS.find((b) => b.id === player.bot)?.about ?? 'A person, playing by hand'}
+                    onChange={(e) => change((g) => ({ ...g, players: list(g.players, player.id, { bot: e.target.value || undefined }) }))}>
+                    <option value="">A person</option>
+                    {BOTS.map((b) => <option key={b.id} value={b.id}>Bot: {b.name}</option>)}
+                  </select>
+                </td>
                 <td>
                   <select value={player.deckId ?? ''} aria-label="Deck"
                     onChange={(e) => change((g) => ({ ...g, players: list(g.players, player.id, { deckId: e.target.value || undefined }) }))}>
@@ -180,6 +189,11 @@ function SetupPage({ project, game, change }: { project: Project; game: GameSetu
           + Player
         </button>
         <p className="hint">One hand tray is shared: when the turn passes, the next player's hand slides in, like passing the table around.</p>
+        <p className="hint">
+          A bot plays its seat for you on the Table. <strong>Simple</strong> tries every move and keeps the one that leaves it
+          best off; <strong>Random</strong> makes any move the rules allow. Bots follow your rules strictly: they only play
+          cards they can pay for and stay within your limits. They're a starting point, not a strong opponent yet.
+        </p>
       </section>
 
       <section className="game-section">
