@@ -38,7 +38,13 @@ const FRAMES: Record<Faction, string> = {
   ember: 'builtin:frames/gilded/crimson-frame',
   tide: 'builtin:frames/gilded/sapphire-frame',
 }
-const ART = 'builtin:art/gilded/starlit-keep'
+// Each card has its own picture in samples/art/ember-tide/, named after the
+// card ("Cinder Hound" -> cinder-hound.svg). Moonwell Oracle shares its
+// picture with the Gilded Arcana sample.
+function artFor(name: string): string {
+  if (name === 'Moonwell Oracle') return 'builtin:art/gilded/moonwell-oracle'
+  return `builtin:art/ember-tide/${name.toLowerCase().replace(/[^a-z]+/g, '-')}`
+}
 
 // ----- Small helpers for abilities -----
 
@@ -170,7 +176,7 @@ export function emberAndTide(base: Project): Project {
     const card: Card = {
       id: newCardId(),
       values: {
-        [ids.art]: ART, [ids.frame]: FRAMES[faction], [ids.name]: def.name, [ids.cost]: String(def.cost),
+        [ids.art]: artFor(def.name), [ids.frame]: FRAMES[faction], [ids.name]: def.name, [ids.cost]: String(def.cost),
         [ids.type]: def.type, [ids.rules]: def.rules,
         [ids.attack]: def.attack === undefined ? '' : String(def.attack),
         [ids.defense]: def.defense === undefined ? '' : String(def.defense),
