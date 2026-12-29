@@ -16,6 +16,7 @@ const files = import.meta.glob('./samples/**/*.{svg,png,jpg,webp}', {
 // folder (like samples/icons/flame.svg) are in the "Basic" group.
 const STYLES: Record<string, string> = {
   gilded: 'Gilded Arcana',
+  'ember-tide': 'Ember & Tide',
   neon: 'Neon Circuit',
   ink: 'Ink & Woodcut',
   storybook: 'Storybook Pastel',
